@@ -36,11 +36,11 @@ This is a learning/demo project. No real payments are processed.
 - Hosting: Netlify
 
 ## Run it yourself
-1. Create a free Supabase project.
-2. Run the setup SQL in the Supabase SQL Editor (see the `.sql` file in this repo).
-3. In Supabase Authentication settings, turn off "Confirm email".
-4. Open `index.html` and set `SUPABASE_URL` and `SUPABASE_KEY` (the **publishable** key, never the secret key) near the top of the script.
-5. Open `index.html` in a browser or host it on Netlify.
+The database setup script isn't included in this repository, so this repo is a front-end showcase. To build your own copy you would:
+1. Create a free Supabase project and set up the tables the app uses.
+2. In Supabase Authentication settings, turn off "Confirm email".
+3. Open `index.html` and set `SUPABASE_URL` and `SUPABASE_KEY` (the **publishable** key, never the secret key) near the top of the script.
+4. Open `index.html` in a browser or host it on Netlify.
 
 ## Notes
 - Usernames are converted into login emails behind the scenes, so users sign in with a username and password.
