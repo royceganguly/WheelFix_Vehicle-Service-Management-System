@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WheelFix</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F5F6F2; color: #111; min-height: 100vh; }
+
+  /* AUTH */
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #F5F6F2; }
+  .auth-card { background: #fff; border: 1px solid #DDE0D8; border-radius: 12px; width: 420px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  .auth-header { background: #2D5A27; padding: 28px 32px; }
+  .auth-header .logo { font-size: 32px; font-weight: 700; color: #fff; letter-spacing: -1px; }
+  .auth-header .tagline { font-size: 12px; color: #A8D5A2; margin-top: 2px; }
+  .auth-body { padding: 32px; }
+  .auth-body h2 { font-size: 18px; font-weight: 600; color: #111; margin-bottom: 4px; }
+  .auth-body p { font-size: 13px; color: #666; margin-bottom: 24px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #444; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field select { width: 100%; padding: 10px 14px; border: 1.5px solid #DDE0D8; border-radius: 8px; font-size: 14px; color: #111; background: #F9FAF7; outline: none; transition: border 0.2s; }
+  .field input:focus, .field select:focus { border-color: #2D5A27; background: #fff; }
+  .btn-primary { width: 100%; padding: 12px; background: #2D5A27; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .btn-primary:hover { background: #3E7A36; }
+  .auth-footer { text-align: center; padding: 16px 32px 24px; font-size: 13px; color: #888; }
+  .auth-footer a { color: #2D5A27; text-decoration: none; font-weight: 500; cursor: pointer; }
+  .tab-btns { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab-btn { flex: 1; padding: 8px; border: 1.5px solid #DDE0D8; background: #F9FAF7; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 500; color: #555; transition: all 0.2s; }
+  .tab-btn.active { background: #2D5A27; color: #fff; border-color: #2D5A27; }
+
+  /* DASHBOARD */
+  .app { display: none; flex-direction: column; min-height: 100vh; }
+  .topbar { background: #2D5A27; height: 54px; display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0; }
+  .topbar .logo { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .topbar .divider { width: 1px; height: 24px; background: rgba(255,255,255,0.3); }
+  .topbar .title { font-size: 13px; color: rgba(255,255,255,0.8); flex: 1; }
+  .topbar .badge { background: #fff; color: #2D5A27; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .topbar .btn-signout { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+  .topbar .btn-signout:hover { background: rgba(255,255,255,0.25); }
+  .accent-line { height: 3px; background: #3E7A36; flex-shrink: 0; }
+  .body { display: flex; flex: 1; }
+
+  /* SIDEBAR */
+  .sidebar { width: 200px; background: #2D5A27; flex-shrink: 0; padding-top: 16px; }
+  .sidebar .nav-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.5); letter-spacing: 1px; padding: 0 20px 8px; text-transform: uppercase; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 20px; background: none; border: none; color: #fff; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; transition: background 0.15s; }
+  .nav-btn:hover { background: rgba(255,255,255,0.1); }
+  .nav-btn.active { background: #3E7A36; font-weight: 700; }
+  .nav-btn .icon { font-size: 16px; opacity: 0.8; }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; background: #F5F6F2; }
+  .page { display: none; padding: 28px 32px; }
+  .page.active { display: block; }
+  .page-title { font-size: 20px; font-weight: 700; color: #111; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: #666; margin-bottom: 20px; }
+  .divider-line { height: 1px; background: #DDE0D8; margin-bottom: 24px; }
+
+  /* CARDS */
+  .card { background: #fff; border: 1px solid #DDE0D8; border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  .card-title { font-size: 15px; font-weight: 600; color: #111; margin-bottom: 16px; }
+
+  /* STAT TILES */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-tile { background: #fff; border: 1px solid #DDE0D8; border-radius: 10px; overflow: hidden; }
+  .stat-tile .stripe { height: 4px; }
+  .stat-tile .body { padding: 16px; }
+  .stat-tile .num { font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .stat-tile .lbl { font-size: 12px; color: #666; }
+
+  /* TABLE */
+  .table-wrap { background: #fff; border: 1px solid #DDE0D8; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #EAECE6; color: #2D5A27; font-size: 12px; font-weight: 700; text-align: left; padding: 10px 14px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #DDE0D8; }
+  tbody tr { border-bottom: 1px solid #F0F1EC; cursor: pointer; transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #F5F6F2; }
+  tbody tr.selected { background: #D6EDD2; }
+  tbody td { padding: 10px 14px; font-size: 13px; color: #111; }
+  .badge-status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .s-pending { background: #FFF3CD; color: #856404; }
+  .s-approved { background: #D1ECF1; color: #0C5460; }
+  .s-repairing { background: #FFE5B4; color: #7A4F00; }
+  .s-done { background: #D4EDDA; color: #155724; }
+  .s-released { background: #E2E3E5; color: #383D41; }
+
+  /* FORM GRID */
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; margin-bottom: 16px; }
+  .form-grid .field { margin-bottom: 0; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-bottom: 16px; }
+
+  /* ACTIONS */
+  .action-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .btn-green { padding: 9px 18px; background: #2D5A27; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .btn-green:hover { background: #3E7A36; }
+  .btn-ghost { padding: 9px 18px; background: #fff; color: #2D5A27; border: 1.5px solid #DDE0D8; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+  .btn-ghost:hover { background: #F5F6F2; }
+  .btn-danger { padding: 9px 18px; background: #FDECEA; color: #B03A2E; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+  .btn-danger:hover { background: #F9C9C5; }
+  .btn-success { padding: 9px 18px; background: #E8F5E9; color: #1E6B3A; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+  .btn-success:hover { background: #C8E6C9; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 460px; max-width: 95vw; overflow: hidden; }
+  .modal-header { background: #2D5A27; padding: 20px 24px; }
+  .modal-header h3 { color: #fff; font-size: 16px; font-weight: 600; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 0 24px 24px; display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* SALARY CARD */
+  .salary-card { background: #fff; border: 1px solid #DDE0D8; border-radius: 12px; max-width: 400px; margin: 40px auto; text-align: center; overflow: hidden; }
+  .salary-card .top-stripe { height: 6px; background: #2D5A27; }
+  .salary-card .body { padding: 40px; }
+  .salary-card .lbl { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .salary-card .amount { font-size: 48px; font-weight: 700; color: #2D5A27; margin-bottom: 8px; }
+  .salary-card .note { font-size: 13px; color: #888; }
+
+  /* PENDING */
+  .pending-card { background: #fff; border: 1px solid #DDE0D8; border-radius: 12px; max-width: 480px; margin: 60px auto; padding: 48px; text-align: center; }
+  .pending-card h2 { font-size: 20px; font-weight: 700; color: #111; margin-bottom: 8px; }
+  .pending-card p { font-size: 14px; color: #666; }
+
+  textarea { width: 100%; padding: 10px 14px; border: 1.5px solid #DDE0D8; border-radius: 8px; font-size: 14px; color: #111; background: #F9FAF7; outline: none; resize: vertical; font-family: inherit; transition: border 0.2s; }
+  textarea:focus { border-color: #2D5A27; background: #fff; }
+
+  .empty { text-align: center; padding: 40px; color: #888; font-size: 14px; }
+
+  /* GPS + QUOTING */
+  .job-card { background:#fff; border:1px solid #DDE0D8; border-radius:12px; padding:20px; margin-bottom:14px; transition: box-shadow 0.2s; }
+  .job-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .job-card .job-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .job-card .job-title { font-size:15px; font-weight:700; color:#111; }
+  .job-card .job-dist { font-size:12px; font-weight:600; color:#2D5A27; background:#D6EDD2; padding:3px 10px; border-radius:20px; }
+  .job-card .job-meta { font-size:12px; color:#666; margin-bottom:8px; }
+  .job-card .job-desc { font-size:13px; color:#333; margin-bottom:12px; padding:10px; background:#F5F6F2; border-radius:8px; }
+  .job-card .job-footer { display:flex; justify-content:space-between; align-items:center; }
+  .job-card .job-budget { font-size:13px; color:#666; }
+  .quote-card { background:#fff; border:1px solid #DDE0D8; border-radius:10px; padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+  .quote-card .q-mech { font-size:14px; font-weight:600; color:#111; }
+  .quote-card .q-dist { font-size:12px; color:#2D5A27; margin-top:2px; }
+  .quote-card .q-price { font-size:20px; font-weight:700; color:#2D5A27; }
+  .quote-card .q-total { font-size:11px; color:#888; text-align:right; }
+  .quote-card.selected-quote { border:2px solid #2D5A27; background:#F0F9EF; }
+  .checkout-box { background:#F5F6F2; border-radius:10px; padding:16px 20px; margin-top:12px; }
+  .checkout-row { display:flex; justify-content:space-between; font-size:14px; padding:6px 0; color:#333; }
+  .checkout-row.total { font-weight:700; font-size:16px; color:#111; border-top:1px solid #DDE0D8; padding-top:10px; margin-top:4px; }
+  .checkout-row.fee { color:#888; font-size:13px; }
+  .location-btn { display:flex; align-items:center; gap:8px; padding:10px 16px; background:#E8F5E9; color:#1E6B3A; border:1.5px solid #A5D6A7; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; margin-bottom:16px; width:100%; justify-content:center; }
+  .location-btn:hover { background:#C8E6C9; }
+  .location-set { background:#D6EDD2; color:#2D5A27; border-color:#81C784; }
+  .radius-select { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .radius-btn { padding:6px 14px; border-radius:20px; border:1.5px solid #DDE0D8; background:#fff; font-size:12px; font-weight:600; cursor:pointer; color:#555; }
+  .radius-btn.active { background:#2D5A27; color:#fff; border-color:#2D5A27; }
+  .no-jobs { text-align:center; padding:40px 20px; color:#888; }
+  .no-jobs .icon { font-size:40px; margin-bottom:12px; }
+  .no-jobs p { font-size:14px; line-height:1.6; }
+
+  /* NOTIFICATIONS */
+  .notif-bell { position:relative; cursor:pointer; padding:6px 10px; background:rgba(255,255,255,0.15); border-radius:8px; border:none; color:#fff; font-size:16px; margin-right:4px; }
+  .notif-bell:hover { background:rgba(255,255,255,0.25); }
+  .notif-badge { position:absolute; top:-4px; right:-4px; background:#E53935; color:#fff; font-size:10px; font-weight:700; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .notif-dropdown { position:absolute; top:60px; right:16px; width:320px; background:#fff; border:1px solid #DDE0D8; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:200; overflow:hidden; display:none; }
+  .notif-dropdown.open { display:block; }
+  .notif-header { background:#2D5A27; color:#fff; padding:12px 16px; font-size:13px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+  .notif-header button { background:rgba(255,255,255,0.2); border:none; color:#fff; font-size:11px; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  .notif-item { padding:12px 16px; border-bottom:1px solid #F0F1EC; cursor:pointer; transition:background 0.1s; }
+  .notif-item:hover { background:#F5F6F2; }
+  .notif-item.unread { background:#F0F9EF; border-left:3px solid #2D5A27; }
+  .notif-item .n-title { font-size:13px; font-weight:600; color:#111; margin-bottom:2px; }
+  .notif-item .n-body { font-size:12px; color:#555; line-height:1.5; }
+  .notif-item .n-time { font-size:11px; color:#999; margin-top:4px; }
+  .notif-empty { padding:24px; text-align:center; color:#888; font-size:13px; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#2D5A27; color:#fff; padding:14px 24px; border-radius:10px; font-size:14px; font-weight:500; box-shadow:0 4px 20px rgba(0,0,0,0.2); z-index:999; display:none; max-width:90vw; text-align:center; }
+  .toast.show { display:block; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform:translateX(-50%) translateY(20px); opacity:0; } to { transform:translateX(-50%) translateY(0); opacity:1; } }
+  .sidebar-badge { background:#E53935; color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:10px; margin-left:8px; vertical-align:middle; }
+  .pay-status-paid { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; background:#D4EDDA; color:#155724; }
+  .pay-status-unpaid { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; background:#FDECEA; color:#B03A2E; }
+  .pay-status-pending { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; background:#FFF3CD; color:#856404; }
+  .bank-card { background: linear-gradient(135deg, #2D5A27 0%, #3E7A36 100%); border-radius:14px; padding:28px 32px; color:#fff; margin-bottom:20px; position:relative; overflow:hidden; }
+  .bank-card::after { content:""; position:absolute; right:-30px; top:-30px; width:160px; height:160px; background:rgba(255,255,255,0.05); border-radius:50%; }
+  .bank-card .bank-name { font-size:13px; opacity:0.7; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px; }
+  .bank-card .acc-name { font-size:20px; font-weight:700; margin-bottom:4px; }
+  .bank-card .acc-num { font-size:24px; font-weight:700; letter-spacing:3px; margin-bottom:8px; color:#A8D5A2; }
+  .bank-card .acc-type { font-size:12px; opacity:0.6; }
+  .info-box { background:#E8F4FD; border:1.5px solid #90CAF9; border-radius:10px; padding:14px 18px; font-size:13px; color:#0D47A1; margin-bottom:16px; line-height:1.6; }
+  .warning-box { background:#FFF8E1; border:1.5px solid #FFD54F; border-radius:10px; padding:14px 18px; font-size:13px; color:#4A3200; margin-bottom:16px; line-height:1.6; }
+  .step-list { counter-reset:steps; list-style:none; padding:0; margin:0; }
+  .step-list li { counter-increment:steps; display:flex; gap:14px; margin-bottom:14px; align-items:flex-start; }
+  .step-list li::before { content:counter(steps); background:#2D5A27; color:#fff; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
+  .fee-banner { background: #FFF8E1; border: 1.5px solid #F9A825; border-radius: 10px; padding: 14px 20px; margin-bottom: 16px; font-size: 13px; color: #4A3200; display: flex; align-items: center; gap: 12px; }
+  .fee-banner strong { font-size: 15px; color: #B8860B; }
+  .fee-breakdown { background: #fff; border: 1px solid #DDE0D8; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .fee-breakdown table { width: 100%; border-collapse: collapse; }
+  .fee-breakdown td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid #F0F1EC; }
+  .fee-breakdown tr:last-child td { border-bottom: none; }
+  .fee-breakdown .total-row td { font-weight: 700; font-size: 14px; background: #F5F6F2; }
+  .fee-breakdown .fee-row td { color: #B03A2E; }
+  .fee-breakdown .earn-row td { color: #1E6B3A; font-weight: 600; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<!-- AUTH -->
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="logo">WheelFix</div>
+      <div class="tagline">Vehicle Service Management System</div>
+    </div>
+    <div class="auth-body">
+      <div class="tab-btns">
+        <button class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="loginForm">
+        <div class="field"><label>Username</label><input id="loginUser" placeholder="Enter username"></div>
+        <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password"></div>
+        <div class="field">
+          <label>Role</label>
+          <select id="loginRole">
+            <option value="customer">Customer</option>
+            <option value="mechanic">Mechanic</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="registerForm" style="display:none">
+        <div class="field">
+          <label>Register as</label>
+          <select id="regRole">
+            <option value="customer">Customer</option>
+            <option value="mechanic">Mechanic</option>
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label>First Name</label><input id="regFname" placeholder="First name"></div>
+          <div class="field"><label>Last Name</label><input id="regLname" placeholder="Last name"></div>
+        </div>
+        <div class="field"><label>Username</label><input id="regUser" placeholder="Choose a username"></div>
+        <div class="field"><label>Password</label><input id="regPass" type="password" placeholder="Choose a password"></div>
+        <div class="field"><label>Mobile</label><input id="regMob" placeholder="Phone number"></div>
+        <div class="field"><label>Address</label><input id="regAddr" placeholder="Address"></div>
+        <div class="field" id="skillField" style="display:none"><label>Skills</label><input id="regSkill" placeholder="e.g. engine, brakes"></div>
+        <div id="mechFeeNotice" style="display:none; background:#FFF8E1; border:1.5px solid #F9A825; border-radius:8px; padding:14px 16px; margin-bottom:16px; font-size:13px; color:#5D4037; line-height:1.6;">
+          <strong style="display:block;margin-bottom:4px;">&#9888; Platform Fee Notice</strong>
+          By registering as a mechanic on WheelFix, you agree that <strong>15% of every service invoice</strong> you generate will be charged as a platform fee payable to WheelFix. This fee is automatically calculated and displayed on every completed job.
+        </div>
+        <div id="mechFeeCheck" style="display:none; margin-bottom:16px;">
+          <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#333;cursor:pointer;">
+            <input type="checkbox" id="feeAgree" style="margin-top:2px;width:16px;height:16px;accent-color:#2D5A27;">
+            <span>I understand and agree to the <strong>15% platform fee</strong> on all invoices generated through WheelFix.</span>
+          </label>
+        </div>
+        <button class="btn-primary" onclick="doRegister()">Create Account</button>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="appWrap">
+  <div class="topbar">
+    <div class="logo">WheelFix</div>
+    <div class="divider"></div>
+    <div class="title" id="appTitle">Dashboard</div>
+    <div class="badge" id="appBadge">Admin</div>
+    <button class="notif-bell" id="notifBell" onclick="toggleNotifDropdown()" style="display:none">
+      &#128276;
+      <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+    </button>
+    <button class="btn-signout" onclick="signOut()">Sign Out</button>
+  </div>
+  <div class="accent-line"></div>
+  <div class="body">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- NOTIFICATION DROPDOWN -->
+<div class="notif-dropdown" id="notifDropdown">
+  <div class="notif-header">
+    <span>Notifications</span>
+    <button onclick="markAllRead()">Mark all read</button>
+  </div>
+  <div id="notifList"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="modalTitle">Dialog</h3></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-green" id="modalConfirm" onclick="">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE CONNECTION ────────────────────────────────────
+const SUPABASE_URL = "https://dasdarrwuomfqponzbbk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_IOTRPsISFBQ7zJMEZv925A_tf_C4sgN";
+const EMAIL_DOMAIN = "users.wheelfix.app";   // usernames are turned into login emails behind the scenes
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Columns of each table (must match wheelfix-supabase-setup.sql)
+const TABLES = {
+  users:         ["id","authId","username","firstName","lastName","role"],
+  customers:     ["id","userId","address","mobile"],
+  mechanics:     ["id","userId","address","mobile","skill","salary","status","lat","lng"],
+  requests:      ["id","category","vehicleNo","vehicleName","vehicleModel","vehicleBrand","problemDescription",
+                  "date","cost","customerId","mechanicId","status","lat","lng","platformFee","mechanicEarns","customerPays"],
+  quotes:        ["id","requestId","mechanicId","amount","note","date","status"],
+  attendance:    ["id","mechanicId","date","presentStatus"],
+  payments:      ["id","mechanicId","amount","reference","date","note","status"],
+  feedback:      ["id","date","byName","message"],
+  notifications: ["id","userId","title","body","type","time","date","read"],
+};
+const SAVE_ORDER = ["users","customers","mechanics","requests","quotes","attendance","payments","feedback","notifications"];
+const NUMERIC = new Set(["salary","cost","platformFee","mechanicEarns","customerPays","amount","lat","lng"]);
+const BANK_COLS = ["bankName","accountName","accountNumber","accountType","notes"];
+
+function emptyDB() {
+  const d = { bankDetails: { bankName:"", accountName:"", accountNumber:"", accountType:"", notes:"" } };
+  SAVE_ORDER.forEach(t => d[t] = []);
+  return d;
+}
+let DB = emptyDB();
+let SNAP = null;          // copy of what the server has, used to work out what changed
+
+// Text from other people is escaped so it can't inject code into the page
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function unesc(s) { return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&"); }
+function cleanRow(row) {
+  const o = {};
+  for (const k in row) {
+    const v = row[k];
+    if (v === null || v === undefined) o[k] = null;
+    else if (NUMERIC.has(k)) o[k] = Number(v);
+    else if (typeof v === "string" && k !== "authId") o[k] = esc(v);
+    else o[k] = v;
+  }
+  return o;
+}
+function toDbValue(k, v) {
+  if (v === undefined) return null;
+  if (typeof v === "string" && k !== "authId") return unesc(v);
+  return v;
+}
+function pickCols(table, row) { const o = {}; TABLES[table].forEach(c => o[c] = toDbValue(c, row[c])); return o; }
+function same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+let _lastId = 0;
+function genId() {
+  let id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  if (id <= _lastId) id = _lastId + 1;
+  _lastId = id;
+  return id;
+}
+
+function takeSnapshot() {
+  SNAP = { bankDetails: { ...DB.bankDetails } };
+  SAVE_ORDER.forEach(t => SNAP[t] = new Map(DB[t].map(r => [r.id, clone(r)])));
+}
+
+let _dirty = false, _saving = false, _reloadPending = false;
+
+async function reloadData() {
+  if (_saving || _dirty) { _reloadPending = true; return null; }
+  const results = await Promise.all([
+    ...SAVE_ORDER.map(t => sb.from(t).select("*")),
+    sb.from("bank_details").select("*").eq("id", 1).maybeSingle()
+  ]);
+  const bad = results.find(r => r.error);
+  if (bad) { console.error(bad.error); showToast("Couldn't load data: " + bad.error.message); return false; }
+  if (_saving || _dirty) { _reloadPending = true; return null; }
+  const nd = emptyDB();
+  SAVE_ORDER.forEach((t, i) => nd[t] = (results[i].data || []).map(cleanRow).sort((a, b) => a.id - b.id));
+  nd.notifications.reverse();                       // newest first
+  const bk = results[SAVE_ORDER.length].data;
+  if (bk) BANK_COLS.forEach(c => nd.bankDetails[c] = bk[c] == null ? "" : esc(bk[c]));
+  DB = nd;
+  takeSnapshot();
+  return true;
+}
+
+// The pages change DB and call save(); this sends only what changed to Supabase
+function save() {
+  if (!SNAP) return;
+  _dirty = true;
+  if (!_saving) setTimeout(flush, 0);
+}
+
+async function flush() {
+  if (_saving || !_dirty || !SNAP) return;
+  _saving = true; _dirty = false;
+  let failed = null;
+  try {
+    for (const t of SAVE_ORDER) {                       // new + changed rows
+      const snap = SNAP[t], inserts = [];
+      for (const row of DB[t] || []) {
+        if (row == null || row.id == null) continue;
+        const old = snap.get(row.id);
+        if (!old) { inserts.push(row); continue; }
+        const changes = {}; let any = false;
+        TABLES[t].forEach(c => {
+          if (c !== "id" && !same(row[c], old[c])) { changes[c] = toDbValue(c, row[c]); any = true; }
+        });
+        if (any) {
+          const { error } = await sb.from(t).update(changes).eq("id", row.id);
+          if (error) throw error;
+          snap.set(row.id, clone(row));
+        }
+      }
+      if (inserts.length) {
+        const { error } = await sb.from(t).insert(inserts.map(r => pickCols(t, r)));
+        if (error) throw error;
+        inserts.forEach(r => snap.set(r.id, clone(r)));
+      }
+    }
+    for (const t of [...SAVE_ORDER].reverse()) {        // deleted rows (children first)
+      const keep = new Set((DB[t] || []).map(r => r && r.id));
+      let gone = [...SNAP[t].keys()].filter(id => !keep.has(id));
+      if (t === "notifications" && currentUser) {
+        gone.filter(id => SNAP[t].get(id).userId !== currentUser.id).forEach(id => SNAP[t].delete(id));
+        gone = gone.filter(id => SNAP[t].has(id));
+      }
+      if (gone.length) {
+        const { error } = await sb.from(t).delete().in("id", gone);
+        if (error) throw error;
+        gone.forEach(id => SNAP[t].delete(id));
+      }
+    }
+    const bChanges = {}; let bAny = false;           // bank details (single row)
+    BANK_COLS.forEach(c => {
+      if (!same(DB.bankDetails[c] ?? "", SNAP.bankDetails[c] ?? "")) { bChanges[c] = toDbValue(c, DB.bankDetails[c] ?? ""); bAny = true; }
+    });
+    if (bAny) {
+      const { error } = await sb.from("bank_details").update(bChanges).eq("id", 1);
+      if (error) throw error;
+      SNAP.bankDetails = { ...DB.bankDetails };
+    }
+  } catch (e) { failed = e; }
+  _saving = false;
+  if (failed) {
+    console.error(failed);
+    showToast("Couldn't save: " + (failed.message || failed));
+    _dirty = false;
+    if (await reloadData()) refreshUI(true);
+    return;
+  }
+  if (_dirty) return flush();
+  if (_reloadPending) { _reloadPending = false; scheduleReload(); }
+}
+
+async function waitForSave(ms = 6000) {
+  const end = Date.now() + ms;
+  while ((_saving || _dirty) && Date.now() < end) await new Promise(r => setTimeout(r, 100));
+}
+
+// ── LIVE UPDATES ───────────────────────────────────────────
+let _reloadTimer = null, _channel = null;
+function scheduleReload() {
+  clearTimeout(_reloadTimer);
+  _reloadTimer = setTimeout(async () => {
+    if (!currentUser) return;
+    if (await reloadData()) refreshUI(false);
+  }, 400);
+}
+function subscribeLive() {
+  if (_channel) return;
+  _channel = sb.channel("wheelfix-live")
+    .on("postgres_changes", { event: "*", schema: "public" }, () => scheduleReload())
+    .subscribe();
+}
+function unsubscribeLive() {
+  if (_channel) { sb.removeChannel(_channel); _channel = null; }
+}
+
+function refreshUI(force) {
+  if (!currentUser) return;
+  const me = DB.users.find(u => u.id === currentUser.id);
+  if (!me) { alert("Your account has been removed."); signOut(); return; }
+  currentUser = me;
+  updateNotifBadge();
+  if (document.getElementById("notifDropdown").classList.contains("open")) renderNotifList();
+  runRoleChecks();
+  rerenderActivePage(force);
+}
+
+// Redraw the open page with fresh data, unless the user is in the middle of typing or selecting
+const NO_AUTO_REFRESH = ["newrequest", "banksetup"];
+function rerenderActivePage(force) {
+  const pg = document.querySelector(".page.active");
+  if (!pg) return;
+  const key = pg.id.replace("page-", "");
+  const def = (window._pages || []).find(x => x.key === key);
+  if (!def) return;
+  if (!force) {
+    if (NO_AUTO_REFRESH.includes(key)) return;
+    const ae = document.activeElement;
+    if (ae && pg.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+    if (pg.querySelector("tr.selected")) return;
+    if ([...pg.querySelectorAll("input,textarea")].some(i => i.type !== "date" && i.type !== "checkbox" && i.value.trim() !== "")) return;
+    if (document.getElementById("modal").classList.contains("open")) return;
+  }
+  const content = document.getElementById("content");
+  const st = content.scrollTop;
+  try { def.fn(pg); } catch (e) { console.error(e); }
+  content.scrollTop = st;
+}
+
+const PLATFORM_FEE_PCT = 0.15;
+const GATEWAY_FEE_PCT  = 0.01;  // 1% paid by customer
+
+function calcCheckout(quoteAmount) {
+  const gatewayFee  = Math.round(quoteAmount * GATEWAY_FEE_PCT * 100) / 100;
+  const platformFee = Math.round(quoteAmount * PLATFORM_FEE_PCT * 100) / 100;
+  const mechEarns   = Math.round((quoteAmount - platformFee) * 100) / 100;
+  const customerPays = Math.round((quoteAmount + gatewayFee) * 100) / 100;
+  return { quoteAmount, gatewayFee, platformFee, mechEarns, customerPays };
+}
+
+// ── GPS HELPERS ───────────────────────────────────────────
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject("GPS not supported on this device.");
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      err => reject("Location access denied. Please allow location in your browser settings.")
+    );
+  });
+}
+
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 +
+            Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) *
+            Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function fmtDist(km) {
+  return km < 1 ? Math.round(km * 1000) + "m away" : km.toFixed(1) + "km away";
+}
+
+const PLATFORM_FEE = 0.15;
+let currentUser = null;
+let selectedRow = null;
+
+function calcFee(cost) { return Math.round(cost * PLATFORM_FEE); }
+function mechEarns(cost) { return Math.round(cost * (1 - PLATFORM_FEE)); }
+
+// ── AUTH ───────────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach((b,i) => b.classList.toggle("active", (i===0)===(tab==="login")));
+  document.getElementById("loginForm").style.display = tab === "login" ? "" : "none";
+  document.getElementById("registerForm").style.display = tab === "register" ? "" : "none";
+}
+
+document.getElementById("regRole").addEventListener("change", function() {
+  const isMech = this.value === "mechanic";
+  document.getElementById("skillField").style.display = isMech ? "" : "none";
+  document.getElementById("mechFeeNotice").style.display = isMech ? "" : "none";
+  document.getElementById("mechFeeCheck").style.display = isMech ? "" : "none";
+});
+
+function emailFor(u) { return u.trim().toLowerCase() + "@" + EMAIL_DOMAIN; }
+function validUsername(u) { return /^[a-zA-Z0-9._-]{3,30}$/.test(u); }
+function setBusy(btn, busy, label) {
+  if (!btn) return;
+  if (busy) { btn.dataset.label = btn.textContent; btn.textContent = label || "Please wait..."; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+}
+
+async function doLogin() {
+  const u = val("loginUser"), p = document.getElementById("loginPass").value, r = document.getElementById("loginRole").value;
+  if (!u || !p) return alert("Enter your username and password.");
+  const btn = document.querySelector("#loginForm .btn-primary");
+  setBusy(btn, true, "Signing in...");
+  const { error } = await sb.auth.signInWithPassword({ email: emailFor(u), password: p });
+  if (error) {
+    setBusy(btn, false);
+    if (/confirm/i.test(error.message)) return alert("This account hasn't been confirmed. The admin needs to turn off \"Confirm email\" in Supabase.");
+    return alert("Invalid username or password.");
+  }
+  await enterApp(r);
+  setBusy(btn, false);
+}
+
+async function enterApp(expectedRole) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+  const ok = await reloadData();
+  if (!ok) { alert("Couldn't load WheelFix data. Check your connection and try again."); return; }
+  const me = DB.users.find(x => x.authId === session.user.id);
+  if (!me) {
+    await sb.auth.signOut(); DB = emptyDB(); SNAP = null;
+    return alert("This account no longer exists. Please register again or contact the admin.");
+  }
+  // Admin can sign in whatever role is picked
+  if (expectedRole && me.role !== "admin" && me.role !== expectedRole) {
+    await sb.auth.signOut(); DB = emptyDB(); SNAP = null;
+    return alert("This account is registered as: " + me.role);
+  }
+  currentUser = me;
+  document.getElementById("loginPass").value = "";
+  startApp();
+  subscribeLive();
+}
+
+async function doRegister() {
+  const role = document.getElementById("regRole").value;
+  if (role !== "customer" && role !== "mechanic") return alert("You cannot register as admin.");
+  if (role === "mechanic") {
+    const agreed = document.getElementById("feeAgree").checked;
+    if (!agreed) return alert("You must agree to the 15% platform fee to register as a mechanic.");
+  }
+  const fname = val("regFname"), lname = val("regLname");
+  const uname = val("regUser"), pass = document.getElementById("regPass").value;
+  const mob = val("regMob"), addr = val("regAddr");
+  if (!fname||!lname||!uname||!pass||!mob||!addr) return alert("All fields are required.");
+  if (!validUsername(uname)) return alert("Username must be 3–30 characters: letters, numbers, dots, dashes or underscores (no spaces).");
+  if (pass.length < 6) return alert("Password must be at least 6 characters.");
+  const btn = document.querySelector("#registerForm .btn-primary");
+  setBusy(btn, true, "Creating account...");
+  const { data, error } = await sb.auth.signUp({
+    email: emailFor(uname), password: pass,
+    options: { data: { username: uname.toLowerCase(), firstName: fname, lastName: lname, role,
+                       mobile: mob, address: addr, skill: role === "mechanic" ? val("regSkill") : null } }
+  });
+  if (error) {
+    setBusy(btn, false);
+    return alert(/registered|exists/i.test(error.message) ? "Username already taken." : "Couldn't create account: " + error.message);
+  }
+  ["regFname","regLname","regUser","regPass","regMob","regAddr","regSkill"].forEach(id => document.getElementById(id).value = "");
+  if (!data.session) {
+    setBusy(btn, false);
+    alert("Account created, but Supabase is asking for email confirmation. The admin needs to turn off \"Confirm email\" in Supabase, then you can sign in.");
+    return switchAuthTab("login");
+  }
+  await enterApp(null);
+  setBusy(btn, false);
+}
+
+async function signOut() {
+  stopNotifications();
+  unsubscribeLive();
+  await waitForSave();
+  await sb.auth.signOut();
+  currentUser = null;
+  DB = emptyDB(); SNAP = null;
+  _custLoc = null;
+  _mechLoc = null;
+  _lastJobCount = 0; _lastCustCount = 0; _lastMechCount = 0; _lastPayCount = 0;
+  document.getElementById("notifBell").style.display = "none";
+  document.getElementById("notifDropdown").classList.remove("open");
+  document.getElementById("authWrap").style.display = "flex";
+  document.getElementById("appWrap").style.display = "none";
+}
+
+// Stay signed in after a page refresh
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await enterApp(null);
+})();
+
+function startApp() {
+  document.getElementById("authWrap").style.display = "none";
+  document.getElementById("appWrap").style.display = "flex";
+  document.getElementById("appBadge").textContent = currentUser.role.toUpperCase();
+  document.getElementById("appTitle").textContent =
+    "WheelFix — " + currentUser.firstName + " " + currentUser.lastName;
+  buildNav();
+  initNotifications();
+}
+
+// ── NAV ───────────────────────────────────────────────────
+function buildNav() {
+  const sidebar = document.getElementById("sidebar");
+  const content = document.getElementById("content");
+  sidebar.innerHTML = '<div class="nav-label">Navigation</div>';
+  content.innerHTML = "";
+
+  let pages = [];
+  if (currentUser.role === "admin") {
+    pages = [
+      { key:"overview",   label:"Overview",   icon:"", fn:pageOverview },
+      { key:"customers",  label:"Customers",  icon:"", fn:pageCustomers },
+      { key:"mechanics",  label:"Mechanics",  icon:"", fn:pageMechanics },
+      { key:"requests",   label:"Requests",   icon:"", fn:pageRequests },
+      { key:"attendance", label:"Attendance", icon:"", fn:pageAttendance },
+      { key:"feedback",   label:"Feedback",   icon:"", fn:pageFeedback },
+      { key:"payments",   label:"Payments",   icon:"", fn:pagePayments },
+      { key:"banksetup",  label:"Bank Setup",  icon:"", fn:pageBankSetup },
+    ];
+  } else if (currentUser.role === "customer") {
+    pages = [
+      { key:"myrequests", label:"My Requests", icon:"", fn:pageMyRequests },
+      { key:"newrequest", label:"New Request",  icon:"", fn:pageNewRequest },
+      { key:"mechanics",  label:"Mechanics",   icon:"", fn:pageViewMechanics },
+      { key:"feedback",   label:"Feedback",    icon:"", fn:pageCustFeedback },
+    ];
+  } else {
+    pages = [
+      { key:"nearjobs",   label:"Jobs Near Me",     icon:"", fn:pageMechNearJobs },
+      { key:"work",       label:"Assigned Work",    icon:"", fn:pageMechWork },
+      { key:"attendance", label:"Attendance",       icon:"", fn:pageMechAttendance },
+      { key:"salary",     label:"Salary",           icon:"", fn:pageMechSalary },
+      { key:"feedback",   label:"Feedback",         icon:"", fn:pageMechFeedback },
+      { key:"payfee",     label:"Pay Platform Fee", icon:"", fn:pageMechPayFee },
+    ];
+  }
+
+  window._pages = pages;
+  pages.forEach((p, i) => {
+    const btn = document.createElement("button");
+    btn.className = "nav-btn" + (i===0?" active":"");
+    btn.textContent = p.label;
+    btn.onclick = () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".page").forEach(pg => {
+        pg.style.display = "none";
+        pg.classList.remove("active");
+      });
+      const target = document.getElementById("page-"+p.key);
+      target.style.display = "block";
+      target.classList.add("active");
+      // Redraw with the latest shared data each time a tab is opened
+      try { p.fn(target); } catch(e) { target.innerHTML = "<div class='empty'>Error loading page: "+e.message+"</div>"; console.error(e); }
+    };
+    sidebar.appendChild(btn);
+
+    const div = document.createElement("div");
+    div.className = "page";
+    div.id = "page-"+p.key;
+    div.style.display = i===0 ? "block" : "none";
+    if (i===0) div.classList.add("active");
+    content.appendChild(div);
+    try { p.fn(div); } catch(e) { div.innerHTML = "<div class='empty'>Error loading page: "+e.message+"</div>"; console.error(e); }
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function val(id) { return document.getElementById(id).value.trim(); }
+function userName(uid) { const u = DB.users.find(x=>x.id===uid); return u ? u.firstName+" "+u.lastName : "—"; }
+function today() { return new Date().toISOString().split("T")[0]; }
+function statusBadge(s) {
+  const map = { "Pending":"s-pending","Approved":"s-approved","Repairing":"s-repairing","Repairing Done":"s-done","Released":"s-released" };
+  return `<span class="badge-status ${map[s]||""}">${s}</span>`;
+}
+function makeTable(parent, cols, rows, onSelect) {
+  if (parent.classList && parent.classList.contains("page")) {
+    let box = parent.querySelector(":scope > .auto-table");
+    if (!box) { box = document.createElement("div"); box.className = "auto-table"; parent.appendChild(box); }
+    parent = box;
+  }
+  parent.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  let html = `<table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+  if (!rows.length) html += `<tr><td colspan="${cols.length}" class="empty">No records found</td></tr>`;
+  rows.forEach((r,i) => {
+    html += `<tr data-i="${i}">${r.map((c,ci) => (ci===0 && cols[0]==="ID")
+      ? `<td data-id="${c}">#${String(c).slice(-5)}</td>` : `<td>${c}</td>`).join("")}</tr>`;
+  });
+  html += "</tbody></table>";
+  wrap.innerHTML = html;
+  if (onSelect) {
+    wrap.querySelectorAll("tbody tr").forEach((tr,i) => {
+      tr.addEventListener("click", () => {
+        wrap.querySelectorAll("tbody tr").forEach(t=>t.classList.remove("selected"));
+        tr.classList.add("selected");
+        onSelect(i);
+      });
+    });
+  }
+  parent.appendChild(wrap);
+  return wrap;
+}
+function showModal(title, bodyHTML, onConfirm) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHTML;
+  document.getElementById("modalConfirm").onclick = () => { onConfirm(); closeModal(); };
+  document.getElementById("modal").classList.add("open");
+}
+function closeModal() { document.getElementById("modal").classList.remove("open"); }
+
+// ── ADMIN PAGES ───────────────────────────────────────────
+function pageOverview(p) {
+  const cust = DB.customers.length;
+  const mech = DB.mechanics.length;
+  const reqs = DB.requests.length;
+  const fb   = DB.feedback.length;
+  const pend = DB.requests.filter(r=>r.status==="Pending").length;
+  const appr = DB.mechanics.filter(m=>m.status===0).length;
+
+  p.innerHTML = `
+    <div class="page-title">Dashboard Overview</div>
+    <div class="page-sub">Live summary of the WheelFix system</div>
+    <div class="divider-line"></div>
+    <div class="stats-grid">
+      ${tile("Customers", cust, "#2D5A27")}
+      ${tile("Mechanics", mech, "#3E7A36")}
+      ${tile("Total Requests", reqs, "#4A7A5E")}
+      ${tile("Feedback", fb, "#7AAD7A")}
+      ${tile("Pending Requests", pend, "#B03A2E")}
+      ${tile("Awaiting Approval", appr, "#C07A30")}
+    </div>
+    <div class="page-title" style="font-size:16px;margin-bottom:12px">Recent Requests</div>`;
+
+  // Platform earnings summary
+  const completedReqs = DB.requests.filter(r => r.cost && r.platformFee);
+  const totalRevenue = completedReqs.reduce((s,r) => s + (r.cost||0), 0);
+  const totalFees = completedReqs.reduce((s,r) => s + (r.platformFee||0), 0);
+  const totalMechEarnings = completedReqs.reduce((s,r) => s + (r.mechanicEarns||0), 0);
+
+  p.innerHTML += `
+    <div style="margin-top:24px">
+    <div class="page-title" style="font-size:16px;margin-bottom:12px">Platform Earnings (15% Fee)</div>
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      ${tile("Total Invoiced", "RM "+totalRevenue, "#2D5A27")}
+      ${tile("WheelFix Earns (15%)", "RM "+totalFees, "#C07A30")}
+      ${tile("Mechanics Earn (85%)", "RM "+totalMechEarnings, "#3E7A36")}
+    </div>
+    </div>`;
+
+  const recent = [...DB.requests].reverse().slice(0,10).map(r => {
+    const cu = DB.customers.find(c=>c.id===r.customerId);
+    return [r.id, cu?userName(cu.userId):"—", r.vehicleName, r.problemDescription?.slice(0,40)+"...", statusBadge(r.status), r.date];
+  });
+  makeTable(p, ["ID","Customer","Vehicle","Problem","Status","Date"], recent);
+}
+
+function tile(label, value, color) {
+  return `<div class="stat-tile"><div class="stripe" style="background:${color}"></div><div class="body"><div class="num" style="color:${color}">${value}</div><div class="lbl">${label}</div></div></div>`;
+}
+
+function pageCustomers(p) {
+  let sel = null;
+  p.innerHTML = `
+    <div class="page-title">Customer Management</div>
+    <div class="page-sub">Add, view and remove customers</div>
+    <div class="divider-line"></div>
+    <div class="card">
+      <div class="card-title">Add New Customer</div>
+      <div class="form-grid">
+        <div class="field"><label>First Name</label><input id="cFname" placeholder="First name"></div>
+        <div class="field"><label>Last Name</label><input id="cLname" placeholder="Last name"></div>
+        <div class="field"><label>Username</label><input id="cUser" placeholder="Username"></div>
+        <div class="field"><label>Password</label><input id="cPass" type="password" placeholder="Password"></div>
+        <div class="field"><label>Mobile</label><input id="cMob" placeholder="Mobile"></div>
+        <div class="field"><label>Address</label><input id="cAddr" placeholder="Address"></div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn-green" onclick="addCustomer(this)">Add Customer</button>
+      <button class="btn-danger" onclick="deleteCustomer(this)">Delete Selected</button>
+      <button class="btn-ghost" onclick="refreshAdminTable(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="custTable"></div>`;
+
+  refreshCustTable(p, sel, v => sel = v);
+}
+
+function refreshCustTable(p, sel, onSel) {
+  refreshAdminTable(p);
+}
+
+// Creates a real login for someone else without signing the admin out
+async function adminCreateAccount(info) {
+  if (!validUsername(info.uname)) { alert("Username must be 3–30 characters: letters, numbers, dots, dashes or underscores."); return false; }
+  if (info.pass.length < 6) { alert("Password must be at least 6 characters."); return false; }
+  const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "wheelfix-admin-create" }
+  });
+  const { data, error } = await tmp.auth.signUp({
+    email: emailFor(info.uname), password: info.pass,
+    options: { data: { username: info.uname.toLowerCase(), firstName: info.fname, lastName: info.lname,
+                       role: info.role, mobile: info.mob, address: info.addr, skill: info.skill || null } }
+  });
+  if (error) {
+    alert(/registered|exists/i.test(error.message) ? "Username already exists." : "Couldn't create account: " + error.message);
+    return false;
+  }
+  if (!data.session) alert("Account created, but it needs email confirmation. Turn off \"Confirm email\" in Supabase so this person can sign in.");
+  try { await tmp.auth.signOut(); } catch (e) {}
+  return true;
+}
+
+async function addCustomer(btn) {
+  const p = btn.closest(".page");
+  const fname=val("cFname"),lname=val("cLname"),uname=val("cUser"),pass=document.getElementById("cPass").value,mob=val("cMob"),addr=val("cAddr");
+  if(!fname||!lname||!uname||!pass||!mob||!addr) return alert("All fields required.");
+  setBusy(btn, true, "Adding...");
+  const ok = await adminCreateAccount({ uname, pass, fname, lname, role:"customer", mob, addr });
+  setBusy(btn, false);
+  if (!ok) return;
+  ["cFname","cLname","cUser","cPass","cMob","cAddr"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  await reloadData();
+  pageCustomers(p);
+  showToast("Customer added. They can sign in with that username and password.");
+}
+
+function deleteCustomer(btn) {
+  const p = btn.closest(".page");
+  const sel = p.querySelector("tbody tr.selected");
+  if (!sel) return alert("Click a row to select a customer.");
+  const cid = Number(sel.querySelector("td").dataset.id);
+  if (!confirm("Delete this customer?")) return;
+  const c = DB.customers.find(x=>x.id===cid);
+  DB.requests = DB.requests.filter(r=>r.customerId!==cid);
+  DB.customers = DB.customers.filter(x=>x.id!==cid);
+  DB.users = DB.users.filter(u=>u.id!==c.userId);
+  save();
+  pageCustomers(p);
+}
+
+function pageMechanics(p) {
+  p.innerHTML = `
+    <div class="page-title">Mechanic Management</div>
+    <div class="page-sub">Approve, manage and add mechanics</div>
+    <div class="divider-line"></div>
+    <div class="card">
+      <div class="card-title">Add New Mechanic</div>
+      <div class="form-grid">
+        <div class="field"><label>First Name</label><input id="mFname" placeholder="First name"></div>
+        <div class="field"><label>Last Name</label><input id="mLname" placeholder="Last name"></div>
+        <div class="field"><label>Username</label><input id="mUser" placeholder="Username"></div>
+        <div class="field"><label>Password</label><input id="mPass" type="password" placeholder="Password"></div>
+        <div class="field"><label>Mobile</label><input id="mMob" placeholder="Mobile"></div>
+        <div class="field"><label>Address</label><input id="mAddr" placeholder="Address"></div>
+        <div class="field"><label>Skills</label><input id="mSkill" placeholder="e.g. engine, brakes"></div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn-green" onclick="addMechanic(this)">Add Mechanic</button>
+      <button class="btn-success" onclick="approveMechanic(this)">Approve + Set Salary</button>
+      <button class="btn-danger" onclick="deleteMechanic(this)">Delete Selected</button>
+      <button class="btn-ghost" onclick="pageMechanics(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="mechTable"></div>`;
+
+  refreshAdminTable(p);
+}
+
+async function addMechanic(btn) {
+  const p = btn.closest(".page");
+  const fname=val("mFname"),lname=val("mLname"),uname=val("mUser"),pass=document.getElementById("mPass").value,mob=val("mMob"),addr=val("mAddr"),skill=val("mSkill");
+  if(!fname||!lname||!uname||!pass||!mob||!addr) return alert("All fields required.");
+  setBusy(btn, true, "Adding...");
+  const ok = await adminCreateAccount({ uname, pass, fname, lname, role:"mechanic", mob, addr, skill });
+  setBusy(btn, false);
+  if (!ok) return;
+  ["mFname","mLname","mUser","mPass","mMob","mAddr","mSkill"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  await reloadData();
+  // Mechanics added by the admin are approved straight away
+  const u = DB.users.find(x => x.username === uname.toLowerCase());
+  const m = u && DB.mechanics.find(x => x.userId === u.id);
+  if (m) { m.status = 1; save(); }
+  pageMechanics(p);
+  showToast("Mechanic added and approved.");
+}
+
+function approveMechanic(btn) {
+  const p = btn.closest(".page");
+  const sel = p.querySelector("tbody tr.selected");
+  if (!sel) return alert("Click a row to select a mechanic.");
+  const mid = Number(sel.querySelector("td").dataset.id);
+  showModal("Set Salary", `
+    <div class="field"><label>Monthly Salary (RM)</label><input id="salaryInput" type="number" min="0" placeholder="e.g. 2500"></div>`,
+    () => {
+      const s = parseInt(document.getElementById("salaryInput").value);
+      if (!s) return alert("Enter a valid salary.");
+      const m = DB.mechanics.find(x=>x.id===mid);
+      if (m) { 
+    m.status=1; m.salary=s; save();
+    refreshAdminTable(p);
+    const mu = DB.users.find(u=>u.id===m.userId);
+    addNotification("Mechanic Approved", (mu?mu.firstName+" "+mu.lastName:"A mechanic")+" has been approved with salary RM "+s+".", "admin");
+    // Notify the mechanic
+    if (mu) addNotificationForUser(mu.id, "Account Approved!", "Your WheelFix mechanic account has been approved. You can now receive jobs!", "approval");
+  }
+    });
+}
+
+function deleteMechanic(btn) {
+  const p = btn.closest(".page");
+  const sel = p.querySelector("tbody tr.selected");
+  if (!sel) return alert("Click a row to select a mechanic.");
+  const mid = Number(sel.querySelector("td").dataset.id);
+  if (!confirm("Delete this mechanic?")) return;
+  const m = DB.mechanics.find(x=>x.id===mid);
+  DB.mechanics = DB.mechanics.filter(x=>x.id!==mid);
+  if(m) DB.users = DB.users.filter(u=>u.id!==m.userId);
+  save();
+  refreshAdminTable(p);
+}
+
+function pageRequests(p) {
+  p.innerHTML = `
+    <div class="page-title">Service Requests</div>
+    <div class="page-sub">Jobs are auto-assigned when customers accept a mechanic quote. You can also manually update status below.</div>
+    <div class="divider-line"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+      <label style="font-size:13px;font-weight:600;color:#444">Filter:</label>
+      <select id="reqFilter" onchange="filterRequests(this)" style="padding:6px 12px;border:1.5px solid #DDE0D8;border-radius:8px;font-size:13px">
+        <option>All</option><option>Open</option><option>Approved</option>
+        <option>Repairing</option><option>Repairing Done</option><option>Released</option>
+      </select>
+      <button class="btn-ghost" onclick="pageRequests(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="reqTable"></div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Update Status of Selected Job</div>
+      <div class="info-box" style="margin-bottom:12px">
+        Mechanics are auto-assigned when customers accept quotes. Use this to manually update job status or release a completed job.
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Update Status</label>
+          <select id="reqStatus">
+            <option>Open</option><option>Approved</option><option>Repairing</option>
+            <option>Repairing Done</option><option>Released</option>
+          </select>
+        </div>
+        <div class="field"><label>Override Cost (RM) — optional</label>
+          <input id="reqCost" type="number" placeholder="Leave blank to keep existing">
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn-green" onclick="updateRequest(this)">Update Selected Job</button>
+        <button class="btn-danger" onclick="deleteRequest(this)">Delete Selected</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:8px">
+      <div class="card-title">Quotes Overview</div>
+      <div id="quotesOverview"></div>
+    </div>`;
+
+  renderReqTable(p, null);
+  renderQuotesOverview(p);
+}
+
+function renderQuotesOverview(p) {
+  const el = p.querySelector("#quotesOverview");
+  if (!el) return;
+  const jobsWithQuotes = DB.requests.filter(r => DB.quotes.some(q=>q.requestId===r.id));
+  if (!jobsWithQuotes.length) {
+    el.innerHTML = `<div class="empty">No quotes submitted yet.</div>`;
+    return;
+  }
+  let html = "";
+  jobsWithQuotes.forEach(r => {
+    const quotes = DB.quotes.filter(q=>q.requestId===r.id);
+    const m = r.mechanicId ? DB.mechanics.find(x=>x.id===r.mechanicId) : null;
+    html += `<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #EEF0EB">
+      <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:6px">
+        ${r.vehicleName} (${r.vehicleNo}) — ${statusBadge(r.status)}
+        ${m ? ` — Assigned to: <span style="color:#2D5A27;font-weight:700">${userName(m.userId)}</span>` : ""}
+      </div>
+      <div style="font-size:12px;color:#666;margin-bottom:8px">
+        ${quotes.length} quote(s) received:
+      </div>
+      ${quotes.map(q => {
+        const qm = DB.mechanics.find(x=>x.id===q.mechanicId);
+        const statusColor = q.status==="Accepted" ? "s-done" : q.status==="Rejected" ? "s-pending" : "s-approved";
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#F5F6F2;border-radius:8px;margin-bottom:6px">
+          <div>
+            <span style="font-size:13px;font-weight:600">${qm?userName(qm.userId):"Unknown"}</span>
+            ${q.note ? `<span style="font-size:12px;color:#666;margin-left:8px">${q.note}</span>` : ""}
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:14px;font-weight:700;color:#2D5A27">RM ${q.amount}</span>
+            <span class="badge-status ${statusColor}">${q.status||"Pending"}</span>
+            ${q.status !== "Accepted" && q.status !== "Rejected" ? 
+              `<button class="btn-success" style="padding:4px 10px;font-size:12px" onclick="adminAssignQuote(${r.id},${q.id})">Force Assign</button>` : ""}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+window._selReq = null;
+function renderReqTable(p, filter) {
+  let reqs = [...DB.requests].reverse();
+  if (filter && filter !== "All") reqs = reqs.filter(r=>r.status===filter);
+  const rows = reqs.map(r => {
+    const cu = DB.customers.find(c=>c.id===r.customerId);
+    const m = r.mechanicId ? DB.mechanics.find(x=>x.id===r.mechanicId) : null;
+    const feeStr = r.platformFee ? `<span style="color:#B03A2E">RM ${r.platformFee}</span>` : "—";
+    const earnStr = r.mechanicEarns ? `<span style="color:#1E6B3A">RM ${r.mechanicEarns}</span>` : "—";
+    return [r.id, cu?userName(cu.userId):"—", r.vehicleName,
+      m?userName(m.userId):"Unassigned",
+      statusBadge(r.status), r.cost?"RM "+r.cost:"—",
+      feeStr, earnStr, r.date];
+  });
+  const tbl = makeTable(p.querySelector("#reqTable"), ["ID","Customer","Vehicle","Mechanic","Status","Total","WheelFix (15%)","Mechanic (85%)","Date"], rows, i => {
+    window._selReq = reqs[i];
+  });
+}
+
+function filterRequests(sel) {
+  const p = sel.closest(".page");
+  renderReqTable(p, sel.value);
+}
+
+function updateRequest(btn) {
+  const p = btn.closest(".page");
+  if (!window._selReq) return alert("Click a request row to select it first.");
+  const r = DB.requests.find(x=>x.id===window._selReq.id);
+  if (!r) return;
+  const costEl = document.getElementById("reqCost");
+  const statusEl = document.getElementById("reqStatus");
+  const cost = costEl ? costEl.value : "";
+  const status = statusEl ? statusEl.value : "";
+  if (cost && !isNaN(parseInt(cost))) {
+    const c = parseInt(cost);
+    r.cost = c;
+    r.platformFee = Math.round(c * PLATFORM_FEE_PCT * 100) / 100;
+    r.mechanicEarns = Math.round(c * (1 - PLATFORM_FEE_PCT) * 100) / 100;
+  }
+  if (status) r.status = status;
+  save();
+  // Notify mechanic of status change
+  if (r.mechanicId) {
+    const m = DB.mechanics.find(x=>x.id===r.mechanicId);
+    const mu = m ? DB.users.find(u=>u.id===m.userId) : null;
+    if (mu) addNotificationForUser(mu.id,
+      "Job Status Updated",
+      "Your job for " + r.vehicleName + " has been updated to: " + status,
+      "job");
+  }
+  window._selReq = null;
+  pageRequests(p);
+}
+
+function adminAssignQuote(rid, qid) {
+  const r = DB.requests.find(x=>x.id===rid);
+  const q = DB.quotes.find(x=>x.id===qid);
+  if (!r || !q) return;
+  if (!confirm("Force assign this mechanic to the job?")) return;
+  const co = calcCheckout(q.amount);
+  r.mechanicId    = q.mechanicId;
+  r.cost          = q.amount;
+  r.platformFee   = co.platformFee;
+  r.mechanicEarns = co.mechEarns;
+  r.customerPays  = co.customerPays;
+  r.status        = "Approved";
+  DB.quotes.forEach(oq => {
+    if (oq.requestId === rid) oq.status = oq.id===qid ? "Accepted" : "Rejected";
+  });
+  save();
+  // Notify mechanic
+  const m = DB.mechanics.find(x=>x.id===q.mechanicId);
+  const mu = m ? DB.users.find(u=>u.id===m.userId) : null;
+  if (mu) addNotificationForUser(mu.id,
+    "Job Assigned to You!",
+    "Admin assigned you to " + r.vehicleName + " (" + r.vehicleNo + "). Your earnings: RM " + co.mechEarns.toFixed(2),
+    "job");
+  // Notify customer
+  const cu = DB.customers.find(c=>c.id===r.customerId);
+  const cuu = cu ? DB.users.find(u=>u.id===cu.userId) : null;
+  if (cuu) addNotificationForUser(cuu.id,
+    "Mechanic Assigned!",
+    "A mechanic has been assigned to your " + r.vehicleName + " job.",
+    "quote");
+  alert("Mechanic force-assigned successfully!");
+  pageRequests(document.querySelector(".page.active"));
+}
+
+function deleteRequest(btn) {
+  const p = btn.closest(".page");
+  if (!window._selReq) return alert("Click a request row first.");
+  if (!confirm("Delete this request?")) return;
+  DB.requests = DB.requests.filter(r=>r.id!==window._selReq.id);
+  save();
+  window._selReq = null;
+  pageRequests(p);
+}
+
+function pageAttendance(p) {
+  const mechs = DB.mechanics.filter(m=>m.status===1);
+  p.innerHTML = `
+    <div class="page-title">Mechanic Attendance</div>
+    <div class="page-sub">Record and view daily attendance</div>
+    <div class="divider-line"></div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field"><label>Mechanic</label>
+          <select id="attMech">${mechs.map(m=>`<option value="${m.id}">${userName(m.userId)}</option>`).join("")}</select>
+        </div>
+        <div class="field"><label>Date</label><input id="attDate" type="date" value="${today()}"></div>
+        <div class="field"><label>Status</label>
+          <select id="attStatus"><option>Present</option><option>Absent</option></select>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn-green" onclick="markAttendance(this)">Mark Attendance</button>
+        <button class="btn-ghost" onclick="pageAttendance(this.closest('.page'))">Refresh</button>
+      </div>
+    </div>
+    <div id="attTable"></div>`;
+
+  const rows = [...DB.attendance].reverse().map(a => {
+    const m = DB.mechanics.find(x=>x.id===a.mechanicId);
+    return [a.id, m?userName(m.userId):"—", a.date, a.presentStatus];
+  });
+  makeTable(p.querySelector("#attTable"), ["ID","Mechanic","Date","Status"], rows);
+}
+
+function markAttendance(btn) {
+  const p = btn.closest(".page");
+  const mid = document.getElementById("attMech")?.value;
+  const date = document.getElementById("attDate")?.value;
+  const status = document.getElementById("attStatus")?.value;
+  if (!mid || !date) return alert("Select mechanic and date.");
+  DB.attendance.push({ id:genId("attendance"), mechanicId:parseInt(mid), date, presentStatus:status });
+  save();
+  pageAttendance(p);
+}
+
+function pageFeedback(p) {
+  p.innerHTML = `
+    <div class="page-title">Feedback</div>
+    <div class="page-sub">View all submitted feedback</div>
+    <div class="divider-line"></div>
+    <div class="action-row">
+      <button class="btn-danger" onclick="deleteFeedback(this)">Delete Selected</button>
+      <button class="btn-ghost" onclick="pageFeedback(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="fbTable"></div>`;
+
+  const rows = [...DB.feedback].reverse().map(f => [f.id, f.byName, f.message, f.date]);
+  makeTable(p.querySelector("#fbTable"), ["ID","By","Message","Date"], rows);
+}
+
+function deleteFeedback(btn) {
+  const p = btn.closest(".page");
+  const sel = p.querySelector("tbody tr.selected");
+  if (!sel) return alert("Click a row to select feedback.");
+  const fid = Number(sel.querySelector("td").dataset.id);
+  DB.feedback = DB.feedback.filter(f=>f.id!==fid);
+  save();
+  pageFeedback(p);
+}
+
+// ── CUSTOMER PAGES ────────────────────────────────────────
+function getCustId() {
+  const c = DB.customers.find(x=>x.userId===currentUser.id);
+  return c ? c.id : null;
+}
+
+function pageMyRequests(p) {
+  const cid = getCustId();
+  const reqs = DB.requests.filter(r=>r.customerId===cid).reverse();
+
+  p.innerHTML = `
+    <div class="page-title">My Repair Jobs</div>
+    <div class="page-sub">View quotes from nearby mechanics and choose one</div>
+    <div class="divider-line"></div>
+    <div class="action-row">
+      <button class="btn-ghost" onclick="pageMyRequests(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="myJobsList"></div>`;
+
+  const list = p.querySelector("#myJobsList");
+
+  if (!reqs.length) {
+    list.innerHTML = `<div class="no-jobs"><div class="icon">🚗</div><p>No repair jobs posted yet.<br>Go to <b>Post a Job</b> to get started.</p></div>`;
+    return;
+  }
+
+  reqs.forEach(r => {
+    const quotes = DB.quotes.filter(q=>q.requestId===r.id);
+    const m = r.mechanicId ? DB.mechanics.find(x=>x.id===r.mechanicId) : null;
+
+    let quotesHTML = "";
+    if (r.status === "Open" && quotes.length === 0) {
+      quotesHTML = `<p style="font-size:13px;color:#888;padding:10px 0">Waiting for mechanics to send quotes...</p>`;
+    } else if (quotes.length > 0 && r.status === "Open") {
+      quotesHTML = `<div style="margin-top:12px"><div style="font-size:13px;font-weight:700;color:#111;margin-bottom:8px">${quotes.length} Quote(s) Received:</div>`;
+      quotes.forEach(q => {
+        const mech = DB.mechanics.find(x=>x.id===q.mechanicId);
+        const co = calcCheckout(q.amount);
+        const dist = (r.lat && mech && mech.lat) ? fmtDist(distanceKm(r.lat, r.lng, mech.lat, mech.lng)) : "Distance unknown";
+        quotesHTML += `
+          <div class="quote-card" id="qc-${q.id}">
+            <div>
+              <div class="q-mech">${mech?userName(mech.userId):"Unknown"}</div>
+              <div class="q-dist">${dist}</div>
+              ${q.note ? `<div style="font-size:12px;color:#555;margin-top:4px">${q.note}</div>` : ""}
+              <div class="checkout-box" style="margin-top:10px;padding:10px 14px">
+                <div class="checkout-row fee"><span>Mechanic quote</span><span>RM ${q.amount.toFixed(2)}</span></div>
+                <div class="checkout-row fee"><span>Service fee (1%)</span><span>RM ${co.gatewayFee.toFixed(2)}</span></div>
+                <div class="checkout-row total"><span>You pay</span><span>RM ${co.customerPays.toFixed(2)}</span></div>
+              </div>
+            </div>
+            <button class="btn-green" style="margin-left:12px;white-space:nowrap" onclick="acceptQuote(${r.id}, ${q.id}, ${co.customerPays}, ${co.platformFee}, ${co.mechEarns})">Accept</button>
+          </div>`;
+      });
+      quotesHTML += "</div>";
+    } else if (r.mechanicId) {
+      const co = calcCheckout(r.cost||0);
+      quotesHTML = `<div style="margin-top:10px;font-size:13px;color:#1E6B3A;font-weight:600">
+        Mechanic assigned: ${userName(m.userId)} &nbsp;|&nbsp; You paid: RM ${co.customerPays.toFixed(2)}
+      </div>`;
+    }
+
+    list.innerHTML += `
+      <div class="job-card">
+        <div class="job-header">
+          <div class="job-title">${r.vehicleName} (${r.vehicleNo})</div>
+          ${statusBadge(r.status)}
+        </div>
+        <div class="job-meta">${r.category} &nbsp;·&nbsp; ${r.date}</div>
+        <div class="job-desc">${r.problemDescription}</div>
+        ${quotesHTML}
+      </div>`;
+  });
+}
+
+function acceptQuote(rid, qid, customerPays, platformFee, mechEarns) {
+  if (!confirm("Accept this quote? You will pay RM " + customerPays.toFixed(2) + " (includes 1% service fee).")) return;
+  const r = DB.requests.find(x=>x.id===rid);
+  const q = DB.quotes.find(x=>x.id===qid);
+  if (!r || !q) return;
+
+  // Auto-assign mechanic to job
+  r.mechanicId   = q.mechanicId;
+  r.cost         = q.amount;
+  r.platformFee  = platformFee;
+  r.mechanicEarns= mechEarns;
+  r.customerPays = customerPays;
+  r.status       = "Approved";
+
+  // Reject all other quotes for this job
+  DB.quotes.forEach(oq => {
+    if (oq.requestId === rid && oq.id !== qid) oq.status = "Rejected";
+  });
+  q.status = "Accepted";
+  save();
+
+  // Notify assigned mechanic
+  const m = DB.mechanics.find(x=>x.id===q.mechanicId);
+  const mu = m ? DB.users.find(u=>u.id===m.userId) : null;
+  if (mu) addNotificationForUser(mu.id,
+    "Job Assigned to You!",
+    "Your quote was accepted for " + r.vehicleName + " (" + r.vehicleNo + "). RM " + mechEarns.toFixed(2) + " will be your earnings.",
+    "job");
+
+  // Notify admin
+  const adminU = DB.users.find(u=>u.role==="admin");
+  if (adminU) addNotificationForUser(adminU.id,
+    "Job Auto-Assigned",
+    r.vehicleName + " (" + r.vehicleNo + ") has been assigned to " + (mu ? mu.firstName+" "+mu.lastName : "a mechanic") + ". Invoice: RM " + q.amount.toFixed(2),
+    "admin");
+
+  alert("Quote accepted! " + (mu ? mu.firstName : "The mechanic") + " has been assigned and notified.");
+  pageMyRequests(document.querySelector(".page.active"));
+}
+
+let _custLoc = null;
+
+function pageNewRequest(p) {
+  p.innerHTML = `
+    <div class="page-title">Post a Repair Job</div>
+    <div class="page-sub">Share your location so nearby mechanics can find you and send quotes</div>
+    <div class="divider-line"></div>
+
+    <button class="location-btn" id="locBtn" onclick="setCustLocation()">
+      Share My Location (Required)
+    </button>
+
+    <div class="card">
+      <div class="card-title">Vehicle Details</div>
+      <div class="form-grid">
+        <div class="field"><label>Vehicle Category</label>
+          <select id="nrCat">
+            <option>Two wheeler with gear</option><option>Two wheeler without gear</option>
+            <option>Three wheeler</option><option>Four wheeler</option>
+          </select>
+        </div>
+        <div class="field"><label>Vehicle No.</label><input id="nrNo" placeholder="e.g. WA1234B"></div>
+        <div class="field"><label>Vehicle Name</label><input id="nrName" placeholder="e.g. Honda Civic"></div>
+        <div class="field"><label>Model</label><input id="nrModel" placeholder="e.g. 2022"></div>
+        <div class="field"><label>Brand</label><input id="nrBrand" placeholder="e.g. Honda"></div>
+      </div>
+      <div class="field">
+        <label>Problem Description</label>
+        <textarea id="nrProblem" rows="4" placeholder="Describe what happened and what needs fixing..."></textarea>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn-green" onclick="submitRequest(this)">Post Job &amp; Find Mechanics</button>
+    </div>`;
+}
+
+async function setCustLocation() {
+  const btn = document.getElementById("locBtn");
+  btn.textContent = "Getting location...";
+  try {
+    _custLoc = await getLocation();
+    btn.textContent = "Location set! (" + _custLoc.lat.toFixed(4) + ", " + _custLoc.lng.toFixed(4) + ")";
+    btn.classList.add("location-set");
+  } catch(e) {
+    btn.textContent = "Share My Location (Required)";
+    alert(e);
+  }
+}
+
+function submitRequest(btn) {
+  const p = btn.closest(".page");
+  const cid = getCustId();
+  if (!cid) return alert("Customer profile not found.");
+  if (!_custLoc) return alert("Please share your location first so mechanics near you can see this job.");
+  const cat = document.getElementById("nrCat").value;
+  const no=val("nrNo"), name=val("nrName"), model=val("nrModel"), brand=val("nrBrand");
+  const prob = document.getElementById("nrProblem").value.trim();
+  if(!no||!name||!model||!brand||!prob) return alert("All fields are required.");
+  const rid = genId("requests");
+  DB.requests.push({
+    id: rid, category: cat, vehicleNo: no,
+    vehicleName: name, vehicleModel: model, vehicleBrand: brand,
+    problemDescription: prob, date: today(), cost: null,
+    customerId: cid, mechanicId: null, status: "Open",
+    lat: _custLoc.lat, lng: _custLoc.lng
+  });
+  save();
+  _custLoc = null;
+  // Add notification for all mechanics
+  DB.mechanics.filter(m=>m.status===1).forEach(m => {
+    if (!DB.notifications) DB.notifications = [];
+    const u = DB.users.find(x=>x.id===m.userId);
+    if (!u) return;
+    DB.notifications.unshift({
+      id: genId(),
+      title: "New Repair Job Posted!",
+      body: "A customer posted a new job: " + name + " (" + no + "). Open Jobs Near Me to see if it is in your area.",
+      type: "job",
+      time: new Date().toLocaleTimeString(),
+      date: today(),
+      userId: u.id,
+      read: false
+    });
+  });
+  save();
+  alert("Job posted! Nearby mechanics will see it and send you quotes.");
+  // Switch to My Requests page
+  document.querySelectorAll(".nav-btn").forEach((b,i) => {
+    if (b.textContent === "My Requests") b.click();
+  });
+}
+
+function pageViewMechanics(p) {
+  p.innerHTML = `
+    <div class="page-title">Available Mechanics</div>
+    <div class="page-sub">Browse our approved mechanics and their skills</div>
+    <div class="divider-line"></div>`;
+  const rows = DB.mechanics.filter(m=>m.status===1).map(m =>
+    [m.id, userName(m.userId), m.mobile||"—", m.skill||"—", m.salary?"RM "+m.salary:"Not set"]
+  );
+  makeTable(p, ["ID","Name","Mobile","Skills","Salary"], rows);
+}
+
+function pageCustFeedback(p) {
+  p.innerHTML = `
+    <div class="page-title">Submit Feedback</div>
+    <div class="page-sub">Share your experience with us</div>
+    <div class="divider-line"></div>
+    <div class="card">
+      <div class="field"><label>Your Name</label><input id="fbName" placeholder="Your name"></div>
+      <div class="field"><label>Message</label><textarea id="fbMsg" rows="5" placeholder="Tell us about your experience..."></textarea></div>
+    </div>
+    <div class="action-row">
+      <button class="btn-green" onclick="submitFeedback(this)">Send Feedback</button>
+    </div>`;
+}
+
+function submitFeedback(btn) {
+  const name=val("fbName"), msg=document.getElementById("fbMsg").value.trim();
+  if(!name||!msg) return alert("All fields required.");
+  DB.feedback.push({id:genId("feedback"),date:today(),byName:name,message:msg});
+  save();
+  alert("Feedback submitted! Thank you.");
+  document.getElementById("fbName").value="";
+  document.getElementById("fbMsg").value="";
+}
+
+// ── MECHANIC PAGES ────────────────────────────────────────
+function getMechId() {
+  const m = DB.mechanics.find(x=>x.userId===currentUser.id);
+  return m ? m.id : null;
+}
+
+function pageMechWork(p) {
+  const mid = getMechId();
+  p.innerHTML = `
+    <div class="page-title">Assigned Service Jobs</div>
+    <div class="page-sub">View and update status of jobs assigned to you</div>
+    <div class="divider-line"></div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <label style="font-size:13px;font-weight:600;color:#444">Update selected request:</label>
+        <select id="mechStatusSel" style="padding:8px 12px;border:1.5px solid #DDE0D8;border-radius:8px;font-size:13px">
+          <option>Approved</option><option>Repairing</option><option>Repairing Done</option>
+        </select>
+        <button class="btn-green" onclick="updateMechRequest(this)">Update</button>
+        <button class="btn-ghost" onclick="pageMechWork(this.closest('.page'))">Refresh</button>
+      </div>
+    </div>
+    <div id="mechWorkTable"></div>`;
+
+  const reqs = DB.requests.filter(r=>r.mechanicId===mid).reverse();
+  // Fee banner for mechanic
+  const totalInvoiced = reqs.filter(r=>r.cost).reduce((s,r)=>s+(r.cost||0),0);
+  const totalEarned = reqs.filter(r=>r.mechanicEarns).reduce((s,r)=>s+(r.mechanicEarns||0),0);
+  const totalFee = reqs.filter(r=>r.platformFee).reduce((s,r)=>s+(r.platformFee||0),0);
+  if (totalInvoiced > 0) {
+    const banner = document.createElement("div");
+    banner.className = "fee-banner";
+    banner.innerHTML = `&#9888; <div><strong>Your Earnings Summary</strong><br>
+      Total Invoiced: <b>RM ${totalInvoiced}</b> &nbsp;|&nbsp;
+      WheelFix Platform Fee (15%): <b style="color:#B03A2E">RM ${totalFee}</b> &nbsp;|&nbsp;
+      Your Earnings (85%): <b style="color:#1E6B3A">RM ${totalEarned}</b></div>`;
+    p.insertBefore(banner, p.querySelector("#mechWorkTable"));
+  }
+
+  const rows = reqs.map(r => {
+    const cu = DB.customers.find(c=>c.id===r.customerId);
+    const feeStr = r.platformFee ? `<span style="color:#B03A2E">-RM ${r.platformFee}</span>` : "—";
+    const earnStr = r.mechanicEarns ? `<span style="color:#1E6B3A">RM ${r.mechanicEarns}</span>` : "—";
+    return [r.id, cu?userName(cu.userId):"—", r.vehicleName,
+      statusBadge(r.status), r.cost?"RM "+r.cost:"—",
+      feeStr, earnStr, r.date];
+  });
+  makeTable(p.querySelector("#mechWorkTable"), ["ID","Customer","Vehicle","Status","Invoice","Fee (15%)","You Earn (85%)","Date"], rows, i => {
+    window._selMechReq = reqs[i];
+  });
+}
+
+window._selMechReq = null;
+function updateMechRequest(btn) {
+  const p = btn.closest(".page");
+  if (!window._selMechReq) return alert("Click a row to select a request.");
+  const r = DB.requests.find(x=>x.id===window._selMechReq.id);
+  if (!r) return;
+  r.status = document.getElementById("mechStatusSel").value;
+  save();
+  window._selMechReq = null;
+  pageMechWork(p);
+}
+
+function pageMechAttendance(p) {
+  const mid = getMechId();
+  p.innerHTML = `
+    <div class="page-title">My Attendance Record</div>
+    <div class="divider-line"></div>
+    <div class="action-row"><button class="btn-ghost" onclick="pageMechAttendance(this.closest('.page'))">Refresh</button></div>`;
+  const rows = DB.attendance.filter(a=>a.mechanicId===mid).reverse().map(a=>[a.id,a.date,a.presentStatus]);
+  makeTable(p, ["ID","Date","Status"], rows);
+}
+
+function pageMechSalary(p) {
+  const m = DB.mechanics.find(x=>x.userId===currentUser.id);
+  const salary = m?.salary;
+  p.innerHTML = `
+    <div class="page-title">Salary Information</div>
+    <div class="divider-line"></div>
+    <div class="salary-card">
+      <div class="top-stripe"></div>
+      <div class="body">
+        <div class="lbl">Monthly Salary</div>
+        <div class="amount">${salary ? "RM "+salary : "Not set yet"}</div>
+        <div class="note">Contact your administrator to update salary information.</div>
+      </div>
+    </div>`;
+}
+
+function pageMechFeedback(p) {
+  pageCustFeedback(p);
+}
+
+// ── NOTIFICATION SYSTEM ──────────────────────────────────
+let _notifInterval = null;
+let _lastJobCount = 0;
+
+function initNotifications() {
+  if (!DB.notifications) DB.notifications = [];
+  document.getElementById("notifBell").style.display = "";
+  updateNotifBadge();
+  // Live updates come through subscribeLive(); this is a backup check every 20 seconds
+  _notifInterval = setInterval(scheduleReload, 20000);
+  setTimeout(runRoleChecks, 800);
+}
+
+function runRoleChecks() {
+  if (!currentUser) return;
+  if (currentUser.role === "admin") checkAdminEvents();
+  else if (currentUser.role === "mechanic") checkNewJobs();
+  else if (currentUser.role === "customer") checkNewQuotes();
+}
+
+let _lastCustCount = 0;
+let _lastMechCount = 0;
+let _lastPayCount  = 0;
+
+function checkAdminEvents() {
+  // New customers
+  if (DB.customers.length > _lastCustCount && _lastCustCount > 0) {
+    const diff = DB.customers.length - _lastCustCount;
+    showToast(diff + " new customer" + (diff>1?"s":"") + " registered!");
+  }
+  _lastCustCount = DB.customers.length;
+
+  // New mechanics
+  if (DB.mechanics.length > _lastMechCount && _lastMechCount > 0) {
+    const diff = DB.mechanics.length - _lastMechCount;
+    showToast(diff + " new mechanic" + (diff>1?"s":"") + " registered! Check Mechanics tab.");
+  }
+  _lastMechCount = DB.mechanics.length;
+
+  // New payment submissions
+  const pending = (DB.payments||[]).filter(p=>p.status==="Pending").length;
+  if (pending > _lastPayCount && _lastPayCount >= 0) {
+    const diff = pending - _lastPayCount;
+    if (diff > 0) showToast(diff + " new payment submission" + (diff>1?"s":"") + " awaiting approval!");
+  }
+  _lastPayCount = pending;
+
+  // Refresh visible admin page if on customers or mechanics
+  const activePage = document.querySelector(".page.active");
+  if (activePage) {
+    refreshAdminTable(activePage);
+  }
+  updateNotifBadge();
+}
+
+function checkNewJobs() {
+  if (!_mechLoc) return;
+  const mid = getMechId();
+  const myQuotedIds = DB.quotes.filter(q=>q.mechanicId===mid).map(q=>q.requestId);
+  const openJobs = DB.requests.filter(r =>
+    r.status === "Open" && r.lat && r.lng &&
+    !myQuotedIds.includes(r.id)
+  );
+  const nearby = openJobs.filter(r =>
+    distanceKm(_mechLoc.lat, _mechLoc.lng, r.lat, r.lng) <= _mechRadius
+  );
+  if (nearby.length > _lastJobCount) {
+    const newCount = nearby.length - _lastJobCount;
+    addNotification(
+      "New Job" + (newCount > 1 ? "s" : "") + " Near You!",
+      newCount + " new repair job" + (newCount>1?"s":"") + " posted within " + _mechRadius + "km of your location.",
+      "job"
+    );
+    showToast(newCount + " new job" + (newCount>1?"s":"") + " near you! Check Jobs Near Me.");
+    // Update sidebar badge
+    updateSidebarBadge("nearjobs", nearby.length);
+  }
+  _lastJobCount = nearby.length;
+}
+
+function checkNewQuotes() {
+  const cid = getCustId();
+  if (!cid) return;
+  const myReqs = DB.requests.filter(r=>r.customerId===cid && r.status==="Open");
+  myReqs.forEach(r => {
+    const quotes = DB.quotes.filter(q=>q.requestId===r.id);
+    const key = "notified_quotes_" + r.id;
+    const lastCount = parseInt(localStorage.getItem(key)||"0");
+    if (quotes.length > lastCount) {
+      const newQ = quotes.length - lastCount;
+      showToast("You have a new quote for your " + r.vehicleName + "! Check My Repair Jobs.");
+      localStorage.setItem(key, quotes.length);
+    }
+  });
+}
+
+function refreshAdminTable(p) {
+  if (!p) return;
+  const prevSel = p.querySelector ? p.querySelector("tbody tr.selected td") : null;
+  const keepId = prevSel ? prevSel.dataset.id : null;
+  // Re-render whichever table is on this page
+  const ct = p.querySelector ? p.querySelector("#custTable") : null;
+  const mt = p.querySelector ? p.querySelector("#mechTable") : null;
+  if (ct) {
+    const custRows = DB.customers.map(c => [
+      c.id, userName(c.userId),
+      DB.users.find(u=>u.id===c.userId)?.username||"—",
+      c.mobile||"—", c.address||"—"
+    ]);
+    makeTable(ct, ["ID","Name","Username","Mobile","Address"], custRows, () => {});
+  }
+  if (mt) {
+    const mechRows = DB.mechanics.map(m => [
+      m.id, userName(m.userId),
+      DB.users.find(u=>u.id===m.userId)?.username||"—",
+      m.mobile||"—", m.skill||"—",
+      m.salary ? "RM "+m.salary : "Not set",
+      m.status===1
+        ? '<span class="badge-status s-done">Approved</span>'
+        : '<span class="badge-status s-pending">Pending</span>'
+    ]);
+    makeTable(mt, ["ID","Name","Username","Mobile","Skill","Salary","Status"], mechRows, () => {});
+  }
+  if (keepId) {
+    const td = p.querySelector(`tbody td[data-id="${keepId}"]`);
+    if (td) td.parentElement.classList.add("selected");
+  }
+}
+
+function addNotificationForUser(userId, title, body, type) {
+  if (!DB.notifications) DB.notifications = [];
+  DB.notifications.unshift({
+    id: genId(),
+    title, body, type,
+    time: new Date().toLocaleTimeString(),
+    date: new Date().toISOString().split("T")[0],
+    userId: userId,
+    read: false
+  });
+  save();
+}
+
+function addNotification(title, body, type) {
+  if (!DB.notifications) DB.notifications = [];
+  DB.notifications.unshift({
+    id: genId(),
+    title, body, type,
+    time: new Date().toLocaleTimeString(),
+    date: today(),
+    userId: currentUser.id,
+    read: false
+  });
+  save();
+  updateNotifBadge();
+  renderNotifList();
+}
+
+function updateNotifBadge() {
+  if (!DB.notifications) DB.notifications = [];
+  const unread = DB.notifications.filter(n => n.userId===currentUser.id && !n.read).length;
+  const badge = document.getElementById("notifBadge");
+  if (badge) {
+    badge.textContent = unread;
+    badge.style.display = unread > 0 ? "flex" : "none";
+  }
+}
+
+function updateSidebarBadge(pageKey, count) {
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    if (btn.textContent.includes("Jobs Near Me")) {
+      const existing = btn.querySelector(".sidebar-badge");
+      if (existing) existing.remove();
+      if (count > 0) {
+        const badge = document.createElement("span");
+        badge.className = "sidebar-badge";
+        badge.textContent = count;
+        btn.appendChild(badge);
+      }
+    }
+  });
+}
+
+function toggleNotifDropdown() {
+  const dd = document.getElementById("notifDropdown");
+  dd.classList.toggle("open");
+  if (dd.classList.contains("open")) renderNotifList();
+  // Close when clicking outside
+  setTimeout(() => {
+    document.addEventListener("click", closeNotifOnOutside, { once: true });
+  }, 0);
+}
+
+function closeNotifOnOutside(e) {
+  const dd = document.getElementById("notifDropdown");
+  const bell = document.getElementById("notifBell");
+  if (dd && !dd.contains(e.target) && !bell.contains(e.target)) {
+    dd.classList.remove("open");
+  }
+}
+
+function renderNotifList() {
+  if (!DB.notifications) DB.notifications = [];
+  const list = document.getElementById("notifList");
+  if (!list) return;
+  const mine = DB.notifications.filter(n=>n.userId===currentUser.id).slice(0, 50);
+  if (!mine.length) {
+    list.innerHTML = `<div class="notif-empty">No notifications yet.</div>`;
+    return;
+  }
+  list.innerHTML = mine.map(n => `
+    <div class="notif-item ${n.read?"":"unread"}" onclick="readNotif(${n.id})">
+      <div class="n-title">${n.title}</div>
+      <div class="n-body">${n.body}</div>
+      <div class="n-time">${n.date} at ${n.time}</div>
+    </div>`).join("");
+}
+
+function readNotif(id) {
+  const n = DB.notifications.find(x=>x.id===id);
+  if (n) { n.read = true; save(); }
+  updateNotifBadge();
+  renderNotifList();
+  // Navigate to relevant page
+  if (n && n.type === "job") {
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      if (b.textContent.includes("Jobs Near Me")) b.click();
+    });
+  } else if (n && n.type === "quote") {
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      if (b.textContent.includes("My Requests") || b.textContent.includes("My Repair")) b.click();
+    });
+  }
+  document.getElementById("notifDropdown").classList.remove("open");
+}
+
+function markAllRead() {
+  if (!DB.notifications) return;
+  DB.notifications.filter(n=>n.userId===currentUser.id).forEach(n=>n.read=true);
+  save();
+  updateNotifBadge();
+  renderNotifList();
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 4000);
+}
+
+function stopNotifications() {
+  if (_notifInterval) { clearInterval(_notifInterval); _notifInterval = null; }
+  _lastJobCount = 0;
+}
+
+// ── MECHANIC: JOBS NEAR ME ───────────────────────────────
+let _mechLoc = null;
+let _mechRadius = 20;
+
+function pageMechNearJobs(p) {
+  p.innerHTML = `
+    <div class="page-title">Jobs Near Me</div>
+    <div class="page-sub">Find repair jobs posted by customers near your location and send a quote</div>
+    <div class="divider-line"></div>
+
+    <button class="location-btn ${_mechLoc ? "location-set" : ""}" id="mechLocBtn" onclick="setMechLocation()">
+      ${_mechLoc ? "Location set! Tap to update" : "Share My Location to See Nearby Jobs"}
+    </button>
+
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:600;color:#444;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px">Search Radius</div>
+      <div class="radius-select" id="radiusBtns">
+        ${[5,10,20,50].map(r => `<button class="radius-btn ${r===_mechRadius?"active":""}" onclick="setRadius(${r})">${r}km</button>`).join("")}
+      </div>
+    </div>
+
+    <div id="nearJobsList"></div>`;
+
+  if (_mechLoc) renderNearJobs(p);
+}
+
+async function setMechLocation() {
+  const btn = document.getElementById("mechLocBtn");
+  if (btn) btn.textContent = "Getting location...";
+  try {
+    _mechLoc = await getLocation();
+    // Save location to mechanic profile
+    const mid = getMechId();
+    const m = DB.mechanics.find(x=>x.id===mid);
+    if (m) { m.lat = _mechLoc.lat; m.lng = _mechLoc.lng; save(); }
+    if (btn) {
+      btn.textContent = "Location set! Tap to update";
+      btn.classList.add("location-set");
+    }
+    renderNearJobs(document.querySelector(".page.active"));
+  } catch(e) {
+    if (btn) btn.textContent = "Share My Location to See Nearby Jobs";
+    alert(e);
+  }
+}
+
+function setRadius(r) {
+  _mechRadius = r;
+  document.querySelectorAll(".radius-btn").forEach(b => {
+    b.classList.toggle("active", parseInt(b.textContent) === r);
+  });
+  if (_mechLoc) renderNearJobs(document.querySelector(".page.active"));
+}
+
+function renderNearJobs(p) {
+  const list = p.querySelector("#nearJobsList");
+  if (!list) return;
+  const mid = getMechId();
+
+  // Find open jobs within radius, exclude jobs mechanic already quoted
+  const myQuotedIds = DB.quotes.filter(q=>q.mechanicId===mid).map(q=>q.requestId);
+  const openJobs = DB.requests.filter(r =>
+    r.status === "Open" && r.lat && r.lng &&
+    !myQuotedIds.includes(r.id)
+  );
+
+  const nearby = openJobs.map(r => ({
+    ...r,
+    dist: distanceKm(_mechLoc.lat, _mechLoc.lng, r.lat, r.lng)
+  })).filter(r => r.dist <= _mechRadius)
+     .sort((a,b) => a.dist - b.dist);
+
+  if (!nearby.length) {
+    list.innerHTML = `<div class="no-jobs">
+      <p>No open jobs within ${_mechRadius}km of your location.<br>
+      Try increasing the search radius or check back later.</p>
+    </div>`;
+    return;
+  }
+
+  // Build full HTML first, then set once — avoids innerHTML += destroying inputs
+  let html = `<div style="font-size:13px;color:#666;margin-bottom:12px">${nearby.length} job(s) found within ${_mechRadius}km</div>`;
+
+  nearby.forEach(r => {
+    const cu = DB.customers.find(c=>c.id===r.customerId);
+    html += `
+      <div class="job-card">
+        <div class="job-header">
+          <div class="job-title">${r.vehicleName} (${r.vehicleNo})</div>
+          <div class="job-dist">${fmtDist(r.dist)}</div>
+        </div>
+        <div class="job-meta">${r.category} &nbsp;&middot;&nbsp; ${r.date} &nbsp;&middot;&nbsp; Posted by ${cu?userName(cu.userId):"Customer"}</div>
+        <div class="job-desc">${r.problemDescription}</div>
+        <div style="display:flex;gap:10px;margin-top:14px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:120px">
+            <label style="font-size:11px;color:#666;font-weight:600;display:block;margin-bottom:4px">YOUR QUOTE (RM)</label>
+            <input data-rid="${r.id}" data-type="amt" type="number" min="1" placeholder="e.g. 150"
+              style="padding:8px 12px;border:1.5px solid #DDE0D8;border-radius:8px;font-size:14px;width:100%;background:#F9FAF7;box-sizing:border-box">
+          </div>
+          <div style="flex:2;min-width:180px">
+            <label style="font-size:11px;color:#666;font-weight:600;display:block;margin-bottom:4px">NOTE (OPTIONAL)</label>
+            <input data-rid="${r.id}" data-type="note" placeholder="e.g. Includes parts and labour"
+              style="padding:8px 12px;border:1.5px solid #DDE0D8;border-radius:8px;font-size:14px;width:100%;background:#F9FAF7;box-sizing:border-box">
+          </div>
+          <button class="btn-green" data-rid="${r.id}" data-action="quote" style="white-space:nowrap;padding:10px 18px">Send Quote</button>
+        </div>
+        <div data-rid="${r.id}" data-type="preview" style="margin-top:8px"></div>
+      </div>`;
+  });
+
+  list.innerHTML = html;
+
+  // Now attach event listeners AFTER innerHTML is set
+  list.querySelectorAll("input[data-type='amt']").forEach(input => {
+    const rid = parseInt(input.dataset.rid);
+    input.addEventListener("input", () => {
+      const amt = parseFloat(input.value);
+      const prev = list.querySelector(`[data-rid="${rid}"][data-type="preview"]`);
+      if (!prev) return;
+      if (!amt || amt <= 0) { prev.innerHTML = ""; return; }
+      const co = calcCheckout(amt);
+      prev.innerHTML = `
+        <div class="checkout-box">
+          <div class="checkout-row fee"><span>Your quote</span><span>RM ${amt.toFixed(2)}</span></div>
+          <div class="checkout-row fee"><span>WheelFix platform fee (15%)</span><span style="color:#B03A2E">- RM ${co.platformFee.toFixed(2)}</span></div>
+          <div class="checkout-row fee"><span>You earn (85%)</span><span style="color:#1E6B3A">RM ${co.mechEarns.toFixed(2)}</span></div>
+          <div class="checkout-row fee" style="border-top:1px solid #DDE0D8;padding-top:8px;margin-top:4px">
+            <span>Customer pays (incl. 1% service fee)</span>
+            <span style="color:#2D5A27;font-weight:700">RM ${co.customerPays.toFixed(2)}</span>
+          </div>
+        </div>`;
+    });
+  });
+
+  list.querySelectorAll("button[data-action='quote']").forEach(btn => {
+    const rid = parseInt(btn.dataset.rid);
+    btn.addEventListener("click", () => submitQuoteFromList(rid, list));
+  });
+}
+
+function submitQuoteFromList(rid, list) {
+  const mid = getMechId();
+  if (!mid) return alert("Mechanic profile not found. Please contact admin.");
+  const amtInput = list.querySelector(`input[data-rid="${rid}"][data-type="amt"]`);
+  const noteInput = list.querySelector(`input[data-rid="${rid}"][data-type="note"]`);
+  const amt = parseFloat(amtInput ? amtInput.value : 0);
+  if (!amt || amt <= 0) return alert("Please enter a valid quote amount.");
+  if (DB.quotes.find(q=>q.requestId===rid && q.mechanicId===mid)) {
+    return alert("You already submitted a quote for this job.");
+  }
+  DB.quotes.push({
+    id: genId("quotes"),
+    requestId: rid,
+    mechanicId: mid,
+    amount: amt,
+    note: noteInput ? noteInput.value.trim() : "",
+    date: today(),
+    status: "Pending"
+  });
+  save();
+
+  // Notify the customer
+  const r = DB.requests.find(x=>x.id===rid);
+  if (r) {
+    const cu = DB.customers.find(c=>c.id===r.customerId);
+    const cuu = cu ? DB.users.find(u=>u.id===cu.userId) : null;
+    if (cuu) addNotificationForUser(cuu.id,
+      "New Quote on Your Job!",
+      "A mechanic sent a quote of RM " + amt.toFixed(2) + " for your " + r.vehicleName + " job. Check My Repair Jobs.",
+      "quote");
+  }
+
+  alert("Quote sent successfully!");
+  renderNearJobs(document.querySelector(".page.active"));
+}
+
+function submitQuote(rid, btn) {
+  const mid = getMechId();
+  const amtEl = document.getElementById("qamt-"+rid);
+  const noteEl = document.getElementById("qnote-"+rid);
+  const amt = parseFloat(amtEl?.value);
+  if (!amt || amt <= 0) return alert("Please enter a valid quote amount.");
+  if (DB.quotes.find(q=>q.requestId===rid && q.mechanicId===mid)) return alert("You already submitted a quote for this job.");
+  DB.quotes.push({
+    id: genId("quotes"),
+    requestId: rid,
+    mechanicId: mid,
+    amount: amt,
+    note: noteEl?.value.trim() || "",
+    date: today(),
+    status: "Pending"
+  });
+  save();
+  alert("Quote sent! The customer will review it.");
+  renderNearJobs(document.querySelector(".page.active"));
+}
+
+// ── ADMIN: BANK SETUP PAGE ────────────────────────────────
+function pageBankSetup(p) {
+  if (!DB.bankDetails) DB.bankDetails = { bankName:"", accountName:"", accountNumber:"", accountType:"", notes:"" };
+  const b = DB.bankDetails;
+  p.innerHTML = `
+    <div class="page-title">Platform Bank Account Setup</div>
+    <div class="page-sub">Enter your bank details so mechanics know where to transfer the platform fee</div>
+    <div class="divider-line"></div>
+
+    ${b.accountNumber ? `
+    <div class="bank-card">
+      <div class="bank-name">${b.bankName || "Bank"}</div>
+      <div class="acc-name">${b.accountName || "Account Name"}</div>
+      <div class="acc-num">${b.accountNumber}</div>
+      <div class="acc-type">${b.accountType || ""}</div>
+    </div>` : `
+    <div class="warning-box">&#9888; No bank details set yet. Fill in the form below so mechanics can pay you.</div>`}
+
+    <div class="card">
+      <div class="card-title">Your Bank Details</div>
+      <div class="form-grid">
+        <div class="field"><label>Bank Name</label><input id="bkBank" placeholder="e.g. Maybank, CIMB, RHB" value="${b.bankName||""}"></div>
+        <div class="field"><label>Account Holder Name</label><input id="bkName" placeholder="Your full name" value="${b.accountName||""}"></div>
+        <div class="field"><label>Account Number</label><input id="bkNum" placeholder="e.g. 1234567890" value="${b.accountNumber||""}"></div>
+        <div class="field"><label>Account Type</label>
+          <select id="bkType">
+            <option ${b.accountType==="Savings"?"selected":""}>Savings</option>
+            <option ${b.accountType==="Current"?"selected":""}>Current</option>
+            <option ${b.accountType==="DuitNow"?"selected":""}>DuitNow</option>
+          </select>
+        </div>
+        <div class="field"><label>Additional Notes (optional)</label><input id="bkNotes" placeholder="e.g. DuitNow ID or instructions" value="${b.notes||""}"></div>
+      </div>
+      <button class="btn-green" onclick="saveBankDetails(this)">Save Bank Details</button>
+    </div>
+
+    <div class="info-box">
+      &#8505; These details will be shown to mechanics on their <b>Pay Platform Fee</b> page so they know exactly where to transfer your 15% cut.
+    </div>`;
+}
+
+function saveBankDetails(btn) {
+  const p = btn.closest(".page");
+  const bank = val("bkBank"), name = val("bkName"), num = val("bkNum");
+  if (!bank || !name || !num) return alert("Bank name, account name and account number are required.");
+  DB.bankDetails = {
+    bankName: bank,
+    accountName: name,
+    accountNumber: num,
+    accountType: document.getElementById("bkType").value,
+    notes: val("bkNotes")
+  };
+  save();
+  alert("Bank details saved successfully!");
+  pageBankSetup(p);
+}
+
+// ── ADMIN: PAYMENTS TRACKING PAGE ─────────────────────────
+function pagePayments(p) {
+  if (!DB.payments) DB.payments = [];
+  if (!DB.bankDetails) DB.bankDetails = { bankName:"", accountName:"", accountNumber:"", accountType:"", notes:"" };
+  const allFees = DB.requests.filter(r => r.platformFee && r.platformFee > 0);
+  const totalDue = allFees.reduce((s,r) => s + (r.platformFee||0), 0);
+  const paid = DB.payments.filter(x=>x.status==="Approved");
+  const totalPaid = paid.reduce((s,x) => s + (x.amount||0), 0);
+  const totalPending = DB.payments.filter(x=>x.status==="Pending").reduce((s,x)=>s+(x.amount||0),0);
+  const totalOutstanding = totalDue - totalPaid;
+
+  p.innerHTML = `
+    <div class="page-title">Payment Tracking</div>
+    <div class="page-sub">Track platform fee payments from mechanics</div>
+    <div class="divider-line"></div>
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+      ${tile("Total Fees Due", "RM "+totalDue, "#2D5A27")}
+      ${tile("Total Received", "RM "+totalPaid, "#1E6B3A")}
+      ${tile("Pending Verification", "RM "+totalPending, "#C07A30")}
+      ${tile("Outstanding", "RM "+totalOutstanding, "#B03A2E")}
+    </div>
+    <div class="page-title" style="font-size:16px;margin-bottom:12px">Payment Submissions</div>
+    <div class="action-row">
+      <button class="btn-success" onclick="approvePayment(this)">Approve Selected</button>
+      <button class="btn-danger" onclick="rejectPayment(this)">Reject Selected</button>
+      <button class="btn-ghost" onclick="pagePayments(this.closest('.page'))">Refresh</button>
+    </div>
+    <div id="payTable"></div>`;
+
+  const rows = [...DB.payments].reverse().map(pay => {
+    const m = DB.mechanics.find(x=>x.id===pay.mechanicId);
+    const statusHtml = pay.status==="Approved"
+      ? '<span class="pay-status-paid">Approved</span>'
+      : pay.status==="Rejected"
+      ? '<span class="pay-status-unpaid">Rejected</span>'
+      : '<span class="pay-status-pending">Pending</span>';
+    return [pay.id, m?userName(m.userId):"—", "RM "+pay.amount, pay.reference||"—", pay.date, statusHtml, pay.note||"—"];
+  });
+  makeTable(p.querySelector("#payTable"),
+    ["ID","Mechanic","Amount","Reference No.","Date","Status","Note"], rows, i => {
+    window._selPay = [...DB.payments].reverse()[i];
+  });
+}
+
+window._selPay = null;
+function approvePayment(btn) {
+  const p = btn.closest(".page");
+  if (!window._selPay) return alert("Click a payment row to select it.");
+  const pay = DB.payments.find(x=>x.id===window._selPay.id);
+  if (!pay) return;
+  pay.status = "Approved";
+  save();
+  window._selPay = null;
+  pagePayments(p);
+}
+function rejectPayment(btn) {
+  const p = btn.closest(".page");
+  if (!window._selPay) return alert("Click a payment row to select it.");
+  const pay = DB.payments.find(x=>x.id===window._selPay.id);
+  if (!pay) return;
+  pay.status = "Rejected";
+  save();
+  window._selPay = null;
+  pagePayments(p);
+}
+
+// ── MECHANIC: PAY PLATFORM FEE PAGE ──────────────────────
+function pageMechPayFee(p) {
+  const mid = getMechId();
+  if (!DB.bankDetails) DB.bankDetails = { bankName:"", accountName:"", accountNumber:"", accountType:"", notes:"" };
+  if (!DB.payments) DB.payments = [];
+  const b = DB.bankDetails;
+  const myReqs = DB.requests.filter(r => r.mechanicId===mid && r.platformFee);
+  const totalDue = myReqs.reduce((s,r)=>s+(r.platformFee||0),0);
+  const myPayments = DB.payments.filter(x=>x.mechanicId===mid);
+  const totalPaid = myPayments.filter(x=>x.status==="Approved").reduce((s,x)=>s+(x.amount||0),0);
+  const outstanding = Math.max(0, totalDue - totalPaid);
+
+  p.innerHTML = `
+    <div class="page-title">Pay Platform Fee</div>
+    <div class="page-sub">Transfer your 15% WheelFix platform fee and submit proof of payment</div>
+    <div class="divider-line"></div>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+      ${tile("Total Fee Due", "RM "+totalDue, "#B03A2E")}
+      ${tile("Total Paid", "RM "+totalPaid, "#1E6B3A")}
+      ${tile("Outstanding Balance", "RM "+outstanding, outstanding>0?"#C07A30":"#1E6B3A")}
+    </div>
+
+    ${outstanding > 0 ? `<div class="warning-box">&#9888; You have an outstanding platform fee of <strong>RM ${outstanding}</strong>. Please transfer this amount to the WheelFix account below and submit your proof of payment.</div>` : `<div class="info-box">&#10003; You have no outstanding platform fees. Great work!</div>`}
+
+    ${b.accountNumber ? `
+    <div class="page-title" style="font-size:16px;margin-bottom:12px">Transfer To</div>
+    <div class="bank-card" style="max-width:420px">
+      <div class="bank-name">${b.bankName}</div>
+      <div class="acc-name">${b.accountName}</div>
+      <div class="acc-num">${b.accountNumber}</div>
+      <div class="acc-type">${b.accountType}${b.notes?" &nbsp;·&nbsp; "+b.notes:""}</div>
+    </div>` : `<div class="warning-box">&#9888; Bank details not set yet. Contact your admin.</div>`}
+
+    <div class="card">
+      <div class="card-title">Submit Proof of Payment</div>
+      <div class="info-box" style="margin-bottom:16px">
+        <ol class="step-list">
+          <li>Transfer the outstanding amount to the bank account above</li>
+          <li>Note down your transaction/reference number</li>
+          <li>Fill in the form below and submit — admin will verify and approve</li>
+        </ol>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Amount Transferred (RM)</label><input id="payAmt" type="number" placeholder="e.g. 150" min="1"></div>
+        <div class="field"><label>Transaction Reference No.</label><input id="payRef" placeholder="e.g. IBK2405231234"></div>
+        <div class="field"><label>Date of Transfer</label><input id="payDate" type="date" value="${today()}"></div>
+      </div>
+      <div class="field"><label>Additional Note (optional)</label><input id="payNote" placeholder="e.g. May 2026 platform fee"></div>
+      <br>
+      <button class="btn-green" onclick="submitPayment(this)">Submit Payment Proof</button>
+    </div>
+
+    <div class="page-title" style="font-size:16px;margin:20px 0 12px">My Payment History</div>
+    <div id="myPayTable"></div>`;
+
+  const rows = [...myPayments].reverse().map(pay => {
+    const statusHtml = pay.status==="Approved"
+      ? '<span class="pay-status-paid">Approved</span>'
+      : pay.status==="Rejected"
+      ? '<span class="pay-status-unpaid">Rejected</span>'
+      : '<span class="pay-status-pending">Pending Verification</span>';
+    return [pay.id, "RM "+pay.amount, pay.reference||"—", pay.date, statusHtml, pay.note||"—"];
+  });
+  makeTable(p.querySelector("#myPayTable"),
+    ["ID","Amount","Reference No.","Date","Status","Note"], rows);
+}
+
+function submitPayment(btn) {
+  const p = btn.closest(".page");
+  const mid = getMechId();
+  const amt = parseFloat(document.getElementById("payAmt")?.value);
+  const ref = val("payRef");
+  const date = document.getElementById("payDate")?.value;
+  const note = val("payNote");
+  if (!amt || amt <= 0) return alert("Please enter a valid amount.");
+  if (!ref) return alert("Please enter your transaction reference number.");
+  if (!date) return alert("Please select the date of transfer.");
+  DB.payments.push({
+    id: genId("payments"),
+    mechanicId: mid,
+    amount: amt,
+    reference: ref,
+    date: date,
+    note: note,
+    status: "Pending"
+  });
+  save();
+  alert("Payment submitted! The admin will verify and approve it shortly.");
+  pageMechPayFee(p);
+}
+</script>
+</body>
+</html>
